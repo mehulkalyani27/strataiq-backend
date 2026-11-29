@@ -24,9 +24,17 @@ pub enum AgentProvider {
     LocalVllm,
 }
 
+fn default_true() -> bool {
+    true
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AiDesignPolicy {
     pub provider: AgentProvider,
+    #[serde(default = "default_true")]
+    pub code_mode_enabled: bool,
+    #[serde(default = "default_true")]
+    pub self_learning_enabled: bool,
     pub max_turns: u32,
     pub max_tokens: u32,
     pub inference_timeout_sec: Option<u32>,

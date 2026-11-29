@@ -1,0 +1,164 @@
+{
+  "ai_design_audit": {
+    "code_mode_enabled": true,
+    "critic_score": 1.0,
+    "generated_at_utc": "2026-11-29T13:22:29.052746Z",
+    "guardrail_rejections_count": 0,
+    "human_approved": false,
+    "lineage_id": "lin_bee4d5415affd5a4",
+    "lineage_sha256": "00e3b18111103295c99073be8549b6717cc5e5af57365b601caa27023ba68a64",
+    "mlflow_experiment_id": null,
+    "mlflow_run_id": null,
+    "model_id": "mock-model",
+    "persona_summaries": [
+      {
+        "duration_ms": 0,
+        "guardrail_rejections_count": 0,
+        "persona_id": "spatial_architect",
+        "score": 1.0,
+        "sdk_calls_count": 1,
+        "summary": "1 mutations, 0 rejections"
+      },
+      {
+        "duration_ms": 0,
+        "guardrail_rejections_count": 0,
+        "persona_id": "material_specifier",
+        "score": 1.0,
+        "sdk_calls_count": 3,
+        "summary": "3 mutations, 0 rejections"
+      },
+      {
+        "duration_ms": 0,
+        "guardrail_rejections_count": 0,
+        "persona_id": "lighting_director",
+        "score": 1.0,
+        "sdk_calls_count": 1,
+        "summary": "1 mutations, 0 rejections"
+      },
+      {
+        "duration_ms": 0,
+        "guardrail_rejections_count": 0,
+        "persona_id": "staging_specialist",
+        "score": 1.0,
+        "sdk_calls_count": 1,
+        "summary": "1 mutations, 0 rejections"
+      },
+      {
+        "duration_ms": 0,
+        "guardrail_rejections_count": 0,
+        "persona_id": "design_critic",
+        "score": 1.0,
+        "sdk_calls_count": 0,
+        "summary": "approved at 1.0"
+      }
+    ],
+    "provider": "GEMINI_CLI"
+  },
+  "camera_waypoints": [
+    {
+      "id": "spawn",
+      "label": "Spawn",
+      "lineage_step_id": "step-00-spatial_architect",
+      "look_at_xyz": [
+        1.5,
+        1.6,
+        1.5
+      ],
+      "persona_id": "spatial_architect",
+      "position_xyz": [
+        1.5,
+        1.6,
+        1.5
+      ]
+    },
+    {
+      "id": "w1",
+      "label": "Living",
+      "lineage_step_id": "step-00-spatial_architect",
+      "look_at_xyz": [
+        4.0,
+        1.6,
+        2.0
+      ],
+      "persona_id": "spatial_architect",
+      "position_xyz": [
+        2.5,
+        1.6,
+        2.0
+      ]
+    },
+    {
+      "id": "w2",
+      "label": "Window",
+      "lineage_step_id": "step-00-spatial_architect",
+      "look_at_xyz": [
+        0.5,
+        1.6,
+        3.0
+      ],
+      "persona_id": "spatial_architect",
+      "position_xyz": [
+        3.5,
+        1.6,
+        3.0
+      ]
+    }
+  ],
+  "lighting_rig": {
+    "exposure": 1.1,
+    "hdri_preset": "golden_hour",
+    "lineage_step_id": "step-02-lighting_director",
+    "persona_id": "lighting_director",
+    "room_light_kelvin": 3200,
+    "sun_azimuth_deg": 235.0,
+    "sun_elevation_deg": 32.0
+  },
+  "material_bindings": [
+    {
+      "anchor": {
+        "centroid": null,
+        "global_id": null,
+        "semantic_path": "floors"
+      },
+      "lineage_step_id": "step-01-material_specifier",
+      "persona_id": "material_specifier",
+      "preset_id": "oak_engineered",
+      "surface_class": "IfcSlab"
+    },
+    {
+      "anchor": {
+        "centroid": null,
+        "global_id": null,
+        "semantic_path": "facade"
+      },
+      "lineage_step_id": "step-01-material_specifier",
+      "persona_id": "material_specifier",
+      "preset_id": "warm_grey_plaster",
+      "surface_class": "IfcWall"
+    },
+    {
+      "anchor": {
+        "centroid": null,
+        "global_id": null,
+        "semantic_path": "ceilings"
+      },
+      "lineage_step_id": "step-01-material_specifier",
+      "persona_id": "material_specifier",
+      "preset_id": "matte_white_paint",
+      "surface_class": "IfcCovering"
+    }
+  ],
+  "staging_assets": [
+    {
+      "asset_id": "sofa_3_seater",
+      "lineage_step_id": "step-03-staging_specialist",
+      "persona_id": "staging_specialist",
+      "position_xz": [
+        2.5,
+        2.0
+      ],
+      "room_id": "living",
+      "rotation_deg": 0.0
+    }
+  ]
+}

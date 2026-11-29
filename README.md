@@ -36,3 +36,11 @@ One `DATABASE_URL` and the `S3_*` variables select the backend; no vendor SDKs a
 ## Podman
 
 Local infrastructure runs with `podman compose up -d` (or `podman-compose`). Images in `docker-compose.yml` are fully qualified so Podman never prompts for a registry; MinIO uses `cgr.dev/chainguard/minio` because the upstream MinIO image is no longer published to Docker Hub or Quay. The file stays compatible with `docker compose`.
+
+## Lineage, MLflow and HITL feedback
+
+`HitlOverridePatch` carries `persona_id` / `lineage_step_id` on each entry, and `ai_design_audit` adds `code_mode_enabled`, `lineage_id`, `lineage_sha256`, `mlflow_run_id`, `critic_score` and five `persona_summaries`; `hitl_override_patches` and `audit_ledger` store the lineage columns (a fresh database volume is needed to pick up `db/schema.sql` changes: `podman compose down -v`). `tests/fixtures/studio_hitl_override_patch.json` is a real patch emitted by `strataiq-studio`, parsed in the Rust tests to keep the contracts in lockstep.
+
+`POST /api/v1/projects/{slug}/hitl-feedback` takes `{ai_generated_patch, human_approved_patch, operator_id}`; it validates the body and returns 501 until the queue forwarding to `strataiq-studio` (`strataiq:studio:hitl-feedback`) is wired.
+
+`podman compose up -d` also starts an MLflow tracking server (SQLite + a local volume, because the upstream image has no Postgres or S3 drivers) on `${MLFLOW_PORT:-5000}`. On macOS, AirPlay Receiver owns port 5000: use `MLFLOW_PORT=5001`.
