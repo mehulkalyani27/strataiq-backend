@@ -52,7 +52,7 @@
         "summary": "approved at 1.0"
       }
     ],
-    "provider": "GEMINI_CLI"
+    "provider": "CLAUDE_CLI"
   },
   "camera_waypoints": [
     {

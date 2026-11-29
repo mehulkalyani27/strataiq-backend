@@ -31,7 +31,7 @@ One `DATABASE_URL` selects the database; no vendor SDKs are used. `.env.example`
 
 `DB_DISABLE_STATEMENT_CACHE=true` sets `statement_cache_capacity(0)` for transaction poolers. `TenantTx` always scopes RLS with a transaction-local `set_config('app.current_tenant_id', ..., true)`. `db/schema.sql` is plain PostgreSQL 16 and, if the Supabase `anon`/`authenticated` roles exist, revokes their table access so PostgREST cannot bypass the API. Never store `.glb`, `.ktx2` or CAD files in a database vendor's storage.
 
-`config/tenant_policy.example.yaml` has an `ai_design` block (`provider`: `DISABLED | GEMINI_CLI | API_GEMINI | API_LITELLM | LOCAL_VLLM`, `max_turns`, `max_tokens`, `inference_timeout_sec`; default timeout 10s for API providers and 600s for `LOCAL_VLLM`).
+`config/tenant_policy.example.yaml` has an `ai_design` block (`provider`: `DISABLED | CLAUDE_CLI | LOCAL_VLLM`, `max_turns`, `max_tokens`, `inference_timeout_sec`; default timeout 10s for API providers and 600s for `LOCAL_VLLM`).
 
 ## Podman
 

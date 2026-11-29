@@ -97,7 +97,7 @@ fn studio_patch_roundtrips_without_losing_fields() {
 #[test]
 fn patch_without_new_fields_still_parses() {
     let legacy = r#"{"material_bindings":[],"lighting_rig":null,"staging_assets":[],"camera_waypoints":[],
-        "ai_design_audit":{"provider":"GEMINI_CLI","model_id":"m","generated_at_utc":"2026-11-29T09:12:00Z",
+        "ai_design_audit":{"provider":"CLAUDE_CLI","model_id":"m","generated_at_utc":"2026-11-29T09:12:00Z",
         "guardrail_rejections_count":0,"human_approved":false}}"#;
     let patch: HitlOverridePatch = serde_json::from_str(legacy).unwrap();
     let audit = patch.ai_design_audit.unwrap();
