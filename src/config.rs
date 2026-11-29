@@ -1,6 +1,8 @@
-use std::net::SocketAddr;
+use std::{net::SocketAddr, path::PathBuf};
 
 use axum::http::HeaderValue;
+
+const DEFAULT_STORAGE_ROOT: &str = "/tmp/strataiq-storage";
 
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
@@ -16,8 +18,8 @@ pub struct Config {
     pub database_url: String,
     pub db_disable_statement_cache: bool,
     pub redis_url: String,
-    pub s3_endpoint: String,
-    pub s3_bucket: String,
+    pub local_storage_root: PathBuf,
+    pub public_base_url: String,
     pub hmac_secret: String,
     pub tenant_policy_path: String,
     pub cors_allowed_origin: HeaderValue,
@@ -54,8 +56,8 @@ impl Config {
                 &optional("DB_DISABLE_STATEMENT_CACHE", "false"),
             )?,
             redis_url: optional("REDIS_URL", "redis://localhost:6379"),
-            s3_endpoint: optional("S3_ENDPOINT", "http://localhost:9000"),
-            s3_bucket: optional("S3_BUCKET", "strataiq"),
+            local_storage_root: PathBuf::from(optional("LOCAL_STORAGE_ROOT", DEFAULT_STORAGE_ROOT)),
+            public_base_url: optional("PUBLIC_BASE_URL", "http://localhost:8080"),
             hmac_secret: required("HMAC_SECRET")?,
             tenant_policy_path: optional("TENANT_POLICY_PATH", "config/tenant_policy.example.yaml"),
             cors_allowed_origin: parse(
@@ -70,9 +72,9 @@ impl Config {
             bind_addr: SocketAddr::from(([127, 0, 0, 1], 0)),
             database_url: String::new(),
             db_disable_statement_cache: false,
-            redis_url: String::new(),
-            s3_endpoint: String::new(),
-            s3_bucket: String::new(),
+            redis_url: "redis://127.0.0.1:1".to_owned(),
+            local_storage_root: std::env::temp_dir().join("strataiq-test-storage"),
+            public_base_url: "http://localhost:8080".to_owned(),
             hmac_secret: "test-secret".to_owned(),
             tenant_policy_path: String::new(),
             cors_allowed_origin: HeaderValue::from_static("http://localhost:5173"),

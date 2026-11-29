@@ -116,30 +116,50 @@ pub struct HitlOverridePatchRecord {
     pub patch: HitlOverridePatch,
 }
 
+fn default_approved() -> bool {
+    true
+}
+
 /// Body of `POST /api/v1/projects/{slug}/hitl-feedback`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HitlFeedbackRequest {
     pub ai_generated_patch: HitlOverridePatch,
     pub human_approved_patch: HitlOverridePatch,
     pub operator_id: Option<String>,
+    #[serde(default = "default_approved")]
+    pub approved: bool,
+    #[serde(default)]
+    pub project_id: Option<Uuid>,
+    #[serde(default)]
+    pub job_id: Option<String>,
+    #[serde(default)]
+    pub bundle_version: Option<String>,
 }
 
 /// Message pushed to the studio's feedback queue; field names match `strataiq-studio`'s `HitlFeedbackMessage`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HitlFeedbackMessage {
     pub tenant_id: String,
+    pub project_id: Option<String>,
+    pub job_id: Option<String>,
+    pub bundle_version: Option<String>,
+    pub approved: bool,
+    pub operator_id: Option<String>,
     pub ai_generated_patch: HitlOverridePatch,
     pub human_approved_patch: HitlOverridePatch,
-    pub operator_id: Option<String>,
 }
 
 impl HitlFeedbackMessage {
     pub fn new(tenant_id: Uuid, request: HitlFeedbackRequest) -> Self {
         Self {
             tenant_id: tenant_id.to_string(),
+            project_id: request.project_id.map(|id| id.to_string()),
+            job_id: request.job_id,
+            bundle_version: request.bundle_version,
+            approved: request.approved,
+            operator_id: request.operator_id,
             ai_generated_patch: request.ai_generated_patch,
             human_approved_patch: request.human_approved_patch,
-            operator_id: request.operator_id,
         }
     }
 }
