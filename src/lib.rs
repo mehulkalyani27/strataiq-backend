@@ -27,6 +27,7 @@ pub fn build_router(state: AppState) -> Router {
     Router::new()
         .route("/health", get(health))
         .nest(API_V1_PREFIX, api::v1::router())
+        .nest("/storage", api::v1::storage_files::router())
         .with_state(state)
         .layer(cors)
         .layer(TraceLayer::new_for_http())

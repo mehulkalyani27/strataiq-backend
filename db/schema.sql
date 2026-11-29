@@ -51,8 +51,15 @@ CREATE TABLE hitl_override_patches (
     project_id UUID NOT NULL REFERENCES projects(id),
     base_revision TEXT NOT NULL,
     patch JSONB NOT NULL,
+    lineage_id TEXT,
+    lineage_sha256 TEXT,
+    code_mode_enabled BOOLEAN NOT NULL DEFAULT true,
+    mlflow_run_id TEXT,
+    persona_audit_summaries JSONB NOT NULL DEFAULT '[]',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+CREATE INDEX hitl_override_patches_lineage_idx ON hitl_override_patches (tenant_id, lineage_id);
 
 CREATE TABLE broker_links (
     id UUID PRIMARY KEY,
@@ -79,6 +86,9 @@ CREATE TABLE audit_ledger (
     actor TEXT NOT NULL,
     action TEXT NOT NULL,
     detail JSONB NOT NULL DEFAULT '{}',
+    lineage_id TEXT,
+    lineage_sha256 TEXT,
+    mlflow_run_id TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

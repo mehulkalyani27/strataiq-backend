@@ -7,6 +7,8 @@ inventory_authority_mode: EXTERNAL_AUTHORITATIVE
 ai_confidence_threshold: 0.85
 ai_design:
   provider: DISABLED
+  code_mode_enabled: true
+  self_learning_enabled: true
   max_turns: 12
   max_tokens: 8192
   inference_timeout_sec: null

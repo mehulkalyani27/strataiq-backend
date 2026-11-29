@@ -3,9 +3,11 @@ use axum::Router;
 use crate::state::AppState;
 
 pub mod broker_links;
+pub mod extractors;
 pub mod inventory;
 pub mod jobs;
 pub mod projects;
+pub mod storage_files;
 
 pub fn router() -> Router<AppState> {
     Router::new()
