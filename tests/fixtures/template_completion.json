@@ -1,0 +1,65 @@
+{
+  "status": "READY",
+  "error": null,
+  "manifest_path": "tenants/t1/projects/tw1/bundles/tpl_tp1/template_manifest.json",
+  "alignment": {
+    "offset_xy": [
+      0.0,
+      0.0
+    ],
+    "method": "REFERENCE",
+    "confidence": 1.0
+  },
+  "scale": {
+    "factor_to_m": 1.0,
+    "method": "HEADER",
+    "confidence": 0.95,
+    "needs_confirmation": false
+  },
+  "unit_shells": [
+    {
+      "local_id": "U01",
+      "name": "Flat 1",
+      "centroid": [
+        -10.5,
+        -0.0
+      ],
+      "area_sqm": 72.0,
+      "synthetic": false
+    },
+    {
+      "local_id": "U02",
+      "name": "Flat 2",
+      "centroid": [
+        -4.5,
+        -0.0
+      ],
+      "area_sqm": 72.0,
+      "synthetic": false
+    },
+    {
+      "local_id": "U03",
+      "name": "Flat 3",
+      "centroid": [
+        4.5,
+        -0.0
+      ],
+      "area_sqm": 72.0,
+      "synthetic": false
+    },
+    {
+      "local_id": "U04",
+      "name": "Flat 4",
+      "centroid": [
+        10.5,
+        -0.0
+      ],
+      "area_sqm": 72.0,
+      "synthetic": false
+    }
+  ],
+  "playable_fallbacks": [
+    "AUTO_TOUR"
+  ],
+  "bake_input_sha256": "58347d057b529560115d1fe6f54736e88ce507c02ca1aef2b4996ebe8787113c"
+}

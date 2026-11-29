@@ -92,10 +92,71 @@ CREATE TABLE audit_ledger (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+CREATE TABLE towers (
+    project_id UUID PRIMARY KEY REFERENCES projects(id),
+    tenant_id UUID NOT NULL REFERENCES tenants(id),
+    name TEXT NOT NULL,
+    total_floors INT NOT NULL CHECK (total_floors BETWEEN 1 AND 300),
+    default_floor_height_m DOUBLE PRECISION NOT NULL DEFAULT 3.0
+        CHECK (default_floor_height_m BETWEEN 2.0 AND 12.0),
+    unit_prefix TEXT NOT NULL DEFAULT 'A',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE floor_templates (
+    id UUID PRIMARY KEY,
+    tenant_id UUID NOT NULL REFERENCES tenants(id),
+    tower_id UUID NOT NULL REFERENCES towers(project_id),
+    label TEXT NOT NULL,
+    scope TEXT NOT NULL CHECK (scope IN ('SINGLE_FLOOR','TYPICAL_FLOOR_RANGE','FULL_BUILDING_3D')),
+    source_filename TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'QUEUED' CHECK (status IN ('QUEUED','PROCESSING','READY','FAILED')),
+    error TEXT,
+    design_vibe TEXT,
+    overall_length_m DOUBLE PRECISION,
+    manifest_path TEXT,
+    bake_status TEXT NOT NULL DEFAULT 'PENDING',
+    bake_input_sha256 TEXT,
+    alignment_x DOUBLE PRECISION NOT NULL DEFAULT 0,
+    alignment_y DOUBLE PRECISION NOT NULL DEFAULT 0,
+    alignment_method TEXT,
+    alignment_confidence DOUBLE PRECISION,
+    scale JSONB,
+    playable_fallbacks JSONB NOT NULL DEFAULT '[]',
+    unit_shells JSONB NOT NULL DEFAULT '[]',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE floor_slots (
+    id UUID PRIMARY KEY,
+    tenant_id UUID NOT NULL REFERENCES tenants(id),
+    tower_id UUID NOT NULL REFERENCES towers(project_id),
+    floor_number INT NOT NULL CHECK (floor_number >= 1),
+    label TEXT NOT NULL,
+    floor_height_m DOUBLE PRECISION CHECK (floor_height_m IS NULL OR floor_height_m BETWEEN 2.0 AND 12.0),
+    template_id UUID REFERENCES floor_templates(id),
+    unit_prefix TEXT,
+    unit_code_overrides JSONB NOT NULL DEFAULT '{}',
+    alignment_offset_x DOUBLE PRECISION NOT NULL DEFAULT 0,
+    alignment_offset_y DOUBLE PRECISION NOT NULL DEFAULT 0,
+    alignment_source TEXT NOT NULL DEFAULT 'AUTO' CHECK (alignment_source IN ('AUTO','MANUAL')),
+    UNIQUE (tower_id, floor_number)
+);
+
+CREATE INDEX floor_slots_template_idx ON floor_slots (tower_id, template_id);
+
+ALTER TABLE units
+    ADD COLUMN floor_slot_id UUID REFERENCES floor_slots(id),
+    ADD COLUMN local_unit_id TEXT;
+
+CREATE UNIQUE INDEX units_slot_local_idx ON units (floor_slot_id, local_unit_id)
+    WHERE floor_slot_id IS NOT NULL;
+
 DO $$
 DECLARE t TEXT;
 BEGIN
-    FOREACH t IN ARRAY ARRAY['projects','pipeline_jobs','units','hitl_override_patches','broker_links','transactional_outbox','audit_ledger']
+    FOREACH t IN ARRAY ARRAY['projects','pipeline_jobs','units','towers','floor_templates','floor_slots','hitl_override_patches','broker_links','transactional_outbox','audit_ledger']
     LOOP
         EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
         EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);

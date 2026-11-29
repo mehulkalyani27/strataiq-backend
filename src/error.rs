@@ -78,7 +78,16 @@ impl IntoResponse for AppError {
 
 impl From<sqlx::Error> for AppError {
     fn from(error: sqlx::Error) -> Self {
-        Self::Internal(error.to_string())
+        match &error {
+            sqlx::Error::RowNotFound => Self::NotFound,
+            sqlx::Error::PoolTimedOut | sqlx::Error::PoolClosed | sqlx::Error::Io(_) => {
+                Self::Unavailable("database".to_owned())
+            }
+            sqlx::Error::Database(db) if db.is_unique_violation() => {
+                Self::Conflict("already exists".to_owned())
+            }
+            _ => Self::Internal(error.to_string()),
+        }
     }
 }
 
