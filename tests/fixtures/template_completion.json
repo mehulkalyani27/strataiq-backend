@@ -61,5 +61,6 @@
   "playable_fallbacks": [
     "AUTO_TOUR"
   ],
-  "bake_input_sha256": "58347d057b529560115d1fe6f54736e88ce507c02ca1aef2b4996ebe8787113c"
+  "bake_input_sha256": "58347d057b529560115d1fe6f54736e88ce507c02ca1aef2b4996ebe8787113c",
+  "bake_status": "VERTEX_LIT"
 }

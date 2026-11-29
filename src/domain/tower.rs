@@ -361,6 +361,8 @@ pub struct TemplateCompletion {
     pub playable_fallbacks: Vec<String>,
     #[serde(default)]
     pub bake_input_sha256: Option<String>,
+    #[serde(default)]
+    pub bake_status: Option<String>,
 }
 
 pub fn slugify(name: &str) -> String {

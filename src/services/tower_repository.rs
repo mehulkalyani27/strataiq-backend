@@ -362,7 +362,7 @@ pub async fn complete_template(
         "UPDATE floor_templates SET status = $3, error = $4, manifest_path = COALESCE($5, manifest_path),
             bake_input_sha256 = COALESCE($6, bake_input_sha256), alignment_x = $7, alignment_y = $8,
             alignment_method = $9, alignment_confidence = $10, scale = $11, playable_fallbacks = $12,
-            unit_shells = $13, updated_at = now()
+            unit_shells = $13, bake_status = COALESCE($14, bake_status), updated_at = now()
          WHERE id = $2 AND tower_id = $1",
     )
     .bind(tower_id)
@@ -378,6 +378,7 @@ pub async fn complete_template(
     .bind(completion.scale.clone().map(Json))
     .bind(Json(&completion.playable_fallbacks))
     .bind(Json(&completion.unit_shells))
+    .bind(&completion.bake_status)
     .execute(&mut **tx.conn())
     .await?;
     if updated.rows_affected() == 0 {

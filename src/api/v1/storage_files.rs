@@ -19,6 +19,7 @@ fn content_type_override(path: &std::path::Path) -> Option<&'static str> {
     match path.extension()?.to_str()? {
         "glb" => Some("model/gltf-binary"),
         "ktx2" => Some("image/ktx2"),
+        "md" => Some("text/markdown; charset=utf-8"),
         _ => None,
     }
 }
@@ -47,7 +48,22 @@ async fn serve_bundle_file(
             .headers_mut()
             .insert(header::CONTENT_TYPE, HeaderValue::from_static(mime));
     }
+    harden_headers(&path, response.headers_mut());
     Ok(response)
+}
+
+/// Generated HTML is untrusted content: it may only run scripts inside an opaque origin, never reach cookies or the API.
+fn harden_headers(path: &std::path::Path, headers: &mut axum::http::HeaderMap) {
+    headers.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    if path.extension().and_then(|e| e.to_str()) == Some("html") {
+        headers.insert(
+            header::CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static("sandbox allow-scripts"),
+        );
+    }
 }
 
 pub fn router() -> Router<AppState> {

@@ -300,6 +300,7 @@ fn rust_parses_the_completion_payload_emitted_by_the_studio() {
         .unwrap()
         .ends_with("template_manifest.json"));
     assert_eq!(completion.bake_input_sha256.as_deref().unwrap().len(), 64);
+    assert_eq!(completion.bake_status.as_deref(), Some("VERTEX_LIT"));
 }
 
 fn app() -> axum::Router {

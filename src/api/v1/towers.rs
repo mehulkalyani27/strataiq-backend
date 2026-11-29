@@ -356,6 +356,7 @@ async fn upload_floor(
             unit_shells: vec![],
             playable_fallbacks: vec![],
             bake_input_sha256: None,
+            bake_status: None,
         };
         tower_repository::complete_template(pool, tenant_id, tower_id, template_id, &failed)
             .await?;
@@ -414,6 +415,7 @@ async fn rebake_floor(
         unit_shells: template.unit_shells.clone(),
         playable_fallbacks: vec![],
         bake_input_sha256: None,
+        bake_status: None,
     }; // fmt: skip
     tower_repository::complete_template(pool, tenant_id, tower_id, template_id, &processing)
         .await?;
