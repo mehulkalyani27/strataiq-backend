@@ -17,6 +17,7 @@
       "label": "Typical",
       "status": "READY",
       "bake_status": "PENDING",
+      "error": null,
       "manifest_path": "tenants/t/projects/p/bundles/tpl_00000000-0000-0000-0000-000000000001/template_manifest.json",
       "floors": [
         2,

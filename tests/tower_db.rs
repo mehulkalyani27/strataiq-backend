@@ -211,12 +211,12 @@ impl Env {
 
 fn completion(shell_count: usize, offset: [f64; 2], method: &str) -> String {
     let shells: Vec<_> = (1..=shell_count)
-        .map(|i| serde_json::json!({"local_id": format!("U{i:02}"), "name": format!("Flat {i}"), "centroid": [i, 0.0], "area_sqm": 72.0, "synthetic": false}))
+        .map(|i| serde_json::json!({"local_id": format!("U{i:02}"), "name": format!("Flat {i}"), "centroid": [i, 0.0], "area_sqm": 72.0}))
         .collect();
     serde_json::json!({
         "status": "READY", "manifest_path": "tenants/x/projects/y/bundles/tpl_z/template_manifest.json",
         "alignment": {"offset_xy": offset, "method": method, "confidence": 0.9},
-        "unit_shells": shells, "playable_fallbacks": ["AUTO_TOUR"], "bake_input_sha256": "a".repeat(64)
+        "unit_shells": shells, "bake_input_sha256": "a".repeat(64)
     })
     .to_string()
 }

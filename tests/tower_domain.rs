@@ -30,7 +30,6 @@ fn shells(count: usize) -> Vec<UnitShellSummary> {
             name: format!("Flat {i}"),
             centroid: [i as f64, 0.0],
             area_sqm: 72.0,
-            synthetic: false,
         })
         .collect()
 }
@@ -41,6 +40,7 @@ fn template(id: u128, label: &str, unit_count: usize) -> FloorTemplateRecord {
         label: label.to_owned(),
         status: "READY".to_owned(),
         bake_status: "PENDING".to_owned(),
+        error: None,
         manifest_path: Some(format!(
             "tenants/t/projects/p/bundles/tpl_{}/template_manifest.json",
             Uuid::from_u128(id)
@@ -300,6 +300,7 @@ fn rust_parses_the_completion_payload_emitted_by_the_studio() {
         .unwrap()
         .ends_with("template_manifest.json"));
     assert_eq!(completion.bake_input_sha256.as_deref().unwrap().len(), 64);
+    assert_eq!(completion.bake_status.as_deref(), Some("VERTEX_LIT"));
 }
 
 fn app() -> axum::Router {

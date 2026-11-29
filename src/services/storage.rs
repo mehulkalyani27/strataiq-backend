@@ -116,11 +116,22 @@ impl LocalFsStorage {
 
     /// Defends against symlinks inside the storage tree that point outside the root.
     fn ensure_within_root(&self, path: &Path) -> AppResult<()> {
-        let Ok(canonical) = std::fs::canonicalize(path) else {
-            return Ok(());
+        let canonical = match std::fs::canonicalize(path) {
+            Ok(canonical) => canonical,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(e) => {
+                return Err(AppError::Internal(format!(
+                    "cannot resolve {}: {e}",
+                    path.display()
+                )))
+            }
         };
-        let canonical_root =
-            std::fs::canonicalize(&self.root).unwrap_or_else(|_| self.root.clone());
+        let canonical_root = std::fs::canonicalize(&self.root).map_err(|e| {
+            AppError::Internal(format!(
+                "storage root {} is unavailable: {e}",
+                self.root.display()
+            ))
+        })?;
         if canonical.starts_with(&canonical_root) {
             Ok(())
         } else {

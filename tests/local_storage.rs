@@ -243,6 +243,14 @@ async fn upload_route_rejects_bad_requests() {
         .await
         .unwrap();
     assert_eq!(traversal.status(), StatusCode::BAD_REQUEST);
+    let nameless = app
+        .clone()
+        .oneshot(upload_request(tenant, multipart("", "x", None)))
+        .await
+        .unwrap();
+    assert_eq!(nameless.status(), StatusCode::BAD_REQUEST);
+    let body = json_body(nameless).await;
+    assert_eq!(body["code"], "BAD_REQUEST");
 }
 
 fn bundle_url(tenant: Uuid, project: Uuid, rest: &str) -> String {
@@ -324,4 +332,57 @@ async fn storage_route_never_serves_uploads_or_escapes() {
         let bytes = response.into_body().collect().await.unwrap().to_bytes();
         assert!(!String::from_utf8_lossy(&bytes).contains("private drawing"));
     }
+}
+
+#[tokio::test]
+async fn showcase_html_is_sandboxed_and_markdown_is_text() {
+    let (dir, app) = setup();
+    let (tenant, project) = (Uuid::new_v4(), Uuid::new_v4());
+    let bundle = dir
+        .path()
+        .join(format!("tenants/{tenant}/projects/{project}/bundles/tpl_a"));
+    std::fs::create_dir_all(&bundle).unwrap();
+    std::fs::write(
+        bundle.join("walkable_showcase.html"),
+        "<!doctype html><p>hi",
+    )
+    .unwrap();
+    std::fs::write(bundle.join("drawing_spec.md"), "# Drawing specification").unwrap();
+    std::fs::write(bundle.join("scene.glb"), b"glTF").unwrap();
+
+    let get = |file: &'static str| {
+        let app = app.clone();
+        async move {
+            app.oneshot(
+                Request::get(bundle_url(tenant, project, &format!("tpl_a/{file}")))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap()
+        }
+    };
+    let html = get("walkable_showcase.html").await;
+    assert_eq!(html.status(), StatusCode::OK);
+    assert!(html.headers()[header::CONTENT_TYPE]
+        .to_str()
+        .unwrap()
+        .starts_with("text/html"));
+    assert_eq!(
+        html.headers()[header::CONTENT_SECURITY_POLICY],
+        "sandbox allow-scripts"
+    );
+    assert_eq!(html.headers()[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
+
+    let spec = get("drawing_spec.md").await;
+    assert_eq!(
+        spec.headers()[header::CONTENT_TYPE],
+        "text/markdown; charset=utf-8"
+    );
+    assert!(spec
+        .headers()
+        .get(header::CONTENT_SECURITY_POLICY)
+        .is_none());
+    let glb = get("scene.glb").await;
+    assert_eq!(glb.headers()[header::CONTENT_TYPE], "model/gltf-binary");
 }

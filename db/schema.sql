@@ -122,7 +122,6 @@ CREATE TABLE floor_templates (
     alignment_method TEXT,
     alignment_confidence DOUBLE PRECISION,
     scale JSONB,
-    playable_fallbacks JSONB NOT NULL DEFAULT '[]',
     unit_shells JSONB NOT NULL DEFAULT '[]',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()

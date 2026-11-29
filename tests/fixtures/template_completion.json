@@ -24,8 +24,7 @@
         -10.5,
         -0.0
       ],
-      "area_sqm": 72.0,
-      "synthetic": false
+      "area_sqm": 72.0
     },
     {
       "local_id": "U02",
@@ -34,8 +33,7 @@
         -4.5,
         -0.0
       ],
-      "area_sqm": 72.0,
-      "synthetic": false
+      "area_sqm": 72.0
     },
     {
       "local_id": "U03",
@@ -44,8 +42,7 @@
         4.5,
         -0.0
       ],
-      "area_sqm": 72.0,
-      "synthetic": false
+      "area_sqm": 72.0
     },
     {
       "local_id": "U04",
@@ -54,12 +51,9 @@
         10.5,
         -0.0
       ],
-      "area_sqm": 72.0,
-      "synthetic": false
+      "area_sqm": 72.0
     }
   ],
-  "playable_fallbacks": [
-    "AUTO_TOUR"
-  ],
-  "bake_input_sha256": "58347d057b529560115d1fe6f54736e88ce507c02ca1aef2b4996ebe8787113c"
+  "bake_input_sha256": "58347d057b529560115d1fe6f54736e88ce507c02ca1aef2b4996ebe8787113c",
+  "bake_status": "VERTEX_LIT"
 }

@@ -113,7 +113,6 @@ pub struct UnitShellSummary {
     pub name: String,
     pub centroid: [f64; 2],
     pub area_sqm: f64,
-    pub synthetic: bool,
 }
 
 /// Unit codes for one floor instance of a template; geometry is shared, only the codes differ per floor.
@@ -164,6 +163,7 @@ pub struct FloorTemplateRecord {
     pub label: String,
     pub status: String,
     pub bake_status: String,
+    pub error: Option<String>,
     pub manifest_path: Option<String>,
     pub unit_shells: Vec<UnitShellSummary>,
     pub created_at: DateTime<Utc>,
@@ -198,6 +198,8 @@ pub struct ManifestTemplate {
     pub label: String,
     pub status: String,
     pub bake_status: String,
+    #[serde(default)]
+    pub error: Option<String>,
     pub manifest_path: Option<String>,
     pub floors: Vec<i32>,
 }
@@ -291,6 +293,7 @@ pub fn build_building_manifest(
             label: t.label.clone(),
             status: t.status.clone(),
             bake_status: t.bake_status.clone(),
+            error: t.error.clone(),
             manifest_path: t.manifest_path.clone(),
             floors: slots
                 .iter()
@@ -358,9 +361,9 @@ pub struct TemplateCompletion {
     #[serde(default)]
     pub unit_shells: Vec<UnitShellSummary>,
     #[serde(default)]
-    pub playable_fallbacks: Vec<String>,
-    #[serde(default)]
     pub bake_input_sha256: Option<String>,
+    #[serde(default)]
+    pub bake_status: Option<String>,
 }
 
 pub fn slugify(name: &str) -> String {
