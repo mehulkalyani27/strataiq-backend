@@ -18,9 +18,7 @@ pub enum RetentionMode {
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum AgentProvider {
     Disabled,
-    GeminiCli,
-    ApiGemini,
-    ApiLitellm,
+    ClaudeCli,
     LocalVllm,
 }
 
