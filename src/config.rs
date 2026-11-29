@@ -38,7 +38,10 @@ fn parse<T: std::str::FromStr>(name: &'static str, raw: &str) -> Result<T, Confi
 where
     T::Err: std::fmt::Display,
 {
-    raw.parse().map_err(|e: T::Err| ConfigError::Invalid { name, reason: e.to_string() })
+    raw.parse().map_err(|e: T::Err| ConfigError::Invalid {
+        name,
+        reason: e.to_string(),
+    })
 }
 
 impl Config {

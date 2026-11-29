@@ -56,7 +56,10 @@ impl IntoResponse for AppError {
             }
             other => other.to_string(),
         };
-        let body = ErrorBody { code: self.code(), message };
+        let body = ErrorBody {
+            code: self.code(),
+            message,
+        };
         (self.status(), Json(body)).into_response()
     }
 }

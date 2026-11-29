@@ -4,7 +4,10 @@ use axum::{
     Router,
 };
 
-use crate::{error::{AppError, AppResult}, state::AppState};
+use crate::{
+    error::{AppError, AppResult},
+    state::AppState,
+};
 
 async fn create_link() -> AppResult<()> {
     Err(AppError::NotImplemented)

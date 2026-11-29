@@ -4,7 +4,10 @@ use axum::{
     Router,
 };
 
-use crate::{error::{AppError, AppResult}, state::AppState};
+use crate::{
+    error::{AppError, AppResult},
+    state::AppState,
+};
 
 async fn upload() -> AppResult<()> {
     Err(AppError::NotImplemented)

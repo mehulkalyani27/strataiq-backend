@@ -29,8 +29,8 @@ pub struct SpatialTelemetryBatch {
 pub fn hash_lead_id(secret: &[u8], lead_id: &str) -> AppResult<String> {
     use hmac::{Hmac, Mac};
     use sha2::Sha256;
-    let mut mac = Hmac::<Sha256>::new_from_slice(secret)
-        .map_err(|e| AppError::Internal(e.to_string()))?;
+    let mut mac =
+        Hmac::<Sha256>::new_from_slice(secret).map_err(|e| AppError::Internal(e.to_string()))?;
     mac.update(lead_id.as_bytes());
     Ok(hex::encode(mac.finalize().into_bytes()))
 }
