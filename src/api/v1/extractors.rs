@@ -1,4 +1,8 @@
-use axum::{extract::FromRequestParts, http::request::Parts};
+use axum::{
+    body::Bytes,
+    extract::{multipart::Field, FromRequestParts},
+    http::request::Parts,
+};
 use uuid::Uuid;
 
 use crate::error::AppError;
@@ -24,4 +28,18 @@ impl<S: Send + Sync> FromRequestParts<S> for TenantId {
                 AppError::BadRequest(format!("missing or invalid {TENANT_HEADER} header"))
             })
     }
+}
+
+/// Reads a multipart `file` part; a part without a filename is rejected instead of stored under an empty name.
+pub async fn read_file_field(field: Field<'_>) -> Result<(String, Bytes), AppError> {
+    let filename = field
+        .file_name()
+        .map(str::to_owned)
+        .filter(|name| !name.trim().is_empty())
+        .ok_or_else(|| AppError::BadRequest("the file part has no filename".to_owned()))?;
+    let data = field
+        .bytes()
+        .await
+        .map_err(|e| AppError::BadRequest(format!("invalid multipart body: {e}")))?;
+    Ok((filename, data))
 }

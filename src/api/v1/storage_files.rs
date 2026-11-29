@@ -34,12 +34,16 @@ async fn serve_bundle_file(
     let path = state
         .storage
         .resolve_artifact_path(tenant_id, project_id, &version, relative)?;
-    if !tokio::fs::metadata(&path)
-        .await
-        .map(|m| m.is_file())
-        .unwrap_or(false)
-    {
-        return Err(AppError::NotFound);
+    match tokio::fs::metadata(&path).await {
+        Ok(meta) if meta.is_file() => {}
+        Ok(_) => return Err(AppError::NotFound),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(AppError::NotFound),
+        Err(e) => {
+            return Err(AppError::Internal(format!(
+                "cannot read {}: {e}",
+                path.display()
+            )))
+        }
     }
     let Ok(served) = ServeFile::new(&path).oneshot(request).await;
     let mut response = served.into_response();

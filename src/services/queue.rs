@@ -22,22 +22,12 @@ pub async fn enqueue_hitl_feedback(
     redis_url: &str,
     message: &HitlFeedbackMessage,
 ) -> AppResult<()> {
-    let payload = feedback_queue_payload(message)?;
-    let unavailable = |e: String| AppError::Unavailable(format!("feedback queue: {e}"));
-    let push = async {
-        let client = redis::Client::open(redis_url).map_err(|e| unavailable(e.to_string()))?;
-        let mut connection = client
-            .get_multiplexed_async_connection()
-            .await
-            .map_err(|e| unavailable(e.to_string()))?;
-        connection
-            .rpush::<_, _, ()>(HITL_FEEDBACK_QUEUE_NAME, payload)
-            .await
-            .map_err(|e| unavailable(e.to_string()))
-    };
-    tokio::time::timeout(Duration::from_secs(REDIS_CONNECT_TIMEOUT_SECS), push)
-        .await
-        .map_err(|_| unavailable("timed out".to_owned()))?
+    push_json(
+        redis_url,
+        HITL_FEEDBACK_QUEUE_NAME,
+        feedback_queue_payload(message)?,
+    )
+    .await
 }
 
 async fn push_json(redis_url: &str, queue: &str, payload: String) -> AppResult<()> {

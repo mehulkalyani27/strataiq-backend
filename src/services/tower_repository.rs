@@ -42,6 +42,7 @@ struct TemplateRow {
     label: String,
     status: String,
     bake_status: String,
+    error: Option<String>,
     manifest_path: Option<String>,
     unit_shells: Json<Vec<UnitShellSummary>>,
     created_at: DateTime<Utc>,
@@ -82,6 +83,7 @@ impl From<TemplateRow> for FloorTemplateRecord {
             label: row.label,
             status: row.status,
             bake_status: row.bake_status,
+            error: row.error,
             manifest_path: row.manifest_path,
             unit_shells: row.unit_shells.0,
             created_at: row.created_at,
@@ -190,7 +192,7 @@ pub async fn load_tower(pool: &PgPool, tenant_id: Uuid, tower_id: Uuid) -> AppRe
     .fetch_all(&mut **tx.conn())
     .await?;
     let templates: Vec<TemplateRow> = sqlx::query_as(
-        "SELECT id, label, status, bake_status, manifest_path, unit_shells, created_at
+        "SELECT id, label, status, bake_status, error, manifest_path, unit_shells, created_at
          FROM floor_templates WHERE tower_id = $1 ORDER BY created_at",
     )
     .bind(tower_id)
@@ -361,8 +363,8 @@ pub async fn complete_template(
     let updated = sqlx::query(
         "UPDATE floor_templates SET status = $3, error = $4, manifest_path = COALESCE($5, manifest_path),
             bake_input_sha256 = COALESCE($6, bake_input_sha256), alignment_x = $7, alignment_y = $8,
-            alignment_method = $9, alignment_confidence = $10, scale = $11, playable_fallbacks = $12,
-            unit_shells = $13, bake_status = COALESCE($14, bake_status), updated_at = now()
+            alignment_method = $9, alignment_confidence = $10, scale = $11,
+            unit_shells = $12, bake_status = COALESCE($13, bake_status), updated_at = now()
          WHERE id = $2 AND tower_id = $1",
     )
     .bind(tower_id)
@@ -376,7 +378,6 @@ pub async fn complete_template(
     .bind(method)
     .bind(confidence)
     .bind(completion.scale.clone().map(Json))
-    .bind(Json(&completion.playable_fallbacks))
     .bind(Json(&completion.unit_shells))
     .bind(&completion.bake_status)
     .execute(&mut **tx.conn())

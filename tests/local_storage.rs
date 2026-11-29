@@ -243,6 +243,14 @@ async fn upload_route_rejects_bad_requests() {
         .await
         .unwrap();
     assert_eq!(traversal.status(), StatusCode::BAD_REQUEST);
+    let nameless = app
+        .clone()
+        .oneshot(upload_request(tenant, multipart("", "x", None)))
+        .await
+        .unwrap();
+    assert_eq!(nameless.status(), StatusCode::BAD_REQUEST);
+    let body = json_body(nameless).await;
+    assert_eq!(body["code"], "BAD_REQUEST");
 }
 
 fn bundle_url(tenant: Uuid, project: Uuid, rest: &str) -> String {

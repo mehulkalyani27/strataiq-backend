@@ -8,7 +8,7 @@ use serde::Serialize;
 use uuid::Uuid;
 
 use crate::{
-    api::v1::extractors::TenantId,
+    api::v1::extractors::{read_file_field, TenantId},
     constants::MAX_UPLOAD_BYTES,
     domain::hitl::{HitlFeedbackMessage, HitlFeedbackRequest},
     error::{AppError, AppResult},
@@ -53,8 +53,7 @@ async fn upload(
                 );
             }
             Some("file") => {
-                let filename = field.file_name().map(str::to_owned).unwrap_or_default();
-                file = Some((filename, field.bytes().await.map_err(bad_multipart)?));
+                file = Some(read_file_field(field).await?);
             }
             _ => {}
         }

@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::{
-    api::v1::extractors::TenantId,
+    api::v1::extractors::{read_file_field, TenantId},
     constants::MAX_UPLOAD_BYTES,
     domain::tower::{
         template_version, validate_floor_height, validate_floor_range, BuildingManifest,
@@ -218,8 +218,7 @@ async fn read_upload_form(mut multipart: Multipart) -> AppResult<UploadForm> {
     while let Some(field) = multipart.next_field().await.map_err(bad)? {
         match field.name().map(str::to_owned).as_deref() {
             Some("file") => {
-                let filename = field.file_name().map(str::to_owned).unwrap_or_default();
-                form.file = Some((filename, field.bytes().await.map_err(bad)?));
+                form.file = Some(read_file_field(field).await?);
             }
             Some(name) => {
                 let text = field.text().await.map_err(bad)?;
@@ -354,7 +353,6 @@ async fn upload_floor(
             alignment: None,
             scale: None,
             unit_shells: vec![],
-            playable_fallbacks: vec![],
             bake_input_sha256: None,
             bake_status: None,
         };
@@ -413,7 +411,6 @@ async fn rebake_floor(
         alignment: None,
         scale: None,
         unit_shells: template.unit_shells.clone(),
-        playable_fallbacks: vec![],
         bake_input_sha256: None,
         bake_status: None,
     }; // fmt: skip
