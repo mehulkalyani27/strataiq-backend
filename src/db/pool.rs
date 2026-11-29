@@ -1,8 +1,14 @@
 use std::str::FromStr;
 
-use sqlx::{postgres::{PgConnectOptions, PgPoolOptions}, PgPool};
+use sqlx::{
+    postgres::{PgConnectOptions, PgPoolOptions},
+    PgPool,
+};
 
-use crate::{config::Config, error::{AppError, AppResult}};
+use crate::{
+    config::Config,
+    error::{AppError, AppResult},
+};
 
 const MAX_POOL_CONNECTIONS: u32 = 10;
 

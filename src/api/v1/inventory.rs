@@ -4,7 +4,10 @@ use axum::{
     Router,
 };
 
-use crate::{error::{AppError, AppResult}, state::AppState};
+use crate::{
+    error::{AppError, AppResult},
+    state::AppState,
+};
 
 async fn list_units(Path(_project_id): Path<String>) -> AppResult<()> {
     Err(AppError::NotImplemented)
