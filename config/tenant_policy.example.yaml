@@ -1,0 +1,12 @@
+tenant_id: 00000000-0000-0000-0000-000000000001
+ai_tier: 0
+zdr_endpoint_allowlist:
+  - https://api.anthropic.com
+source_retention_mode: EPHEMERAL_AUTO_PURGE
+inventory_authority_mode: EXTERNAL_AUTHORITATIVE
+ai_confidence_threshold: 0.85
+ai_design:
+  provider: DISABLED
+  max_turns: 12
+  max_tokens: 8192
+  inference_timeout_sec: null
