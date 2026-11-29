@@ -8,6 +8,7 @@ pub mod inventory;
 pub mod jobs;
 pub mod projects;
 pub mod storage_files;
+pub mod towers;
 
 pub fn router() -> Router<AppState> {
     Router::new()
@@ -15,4 +16,5 @@ pub fn router() -> Router<AppState> {
         .nest("/jobs", jobs::router())
         .nest("/inventory", inventory::router())
         .nest("/broker-links", broker_links::router())
+        .nest("/towers", towers::router())
 }

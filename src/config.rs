@@ -1,5 +1,7 @@
 use std::{net::SocketAddr, path::PathBuf};
 
+use crate::constants::STUDIO_JOBS_QUEUE_NAME;
+
 use axum::http::HeaderValue;
 
 const DEFAULT_STORAGE_ROOT: &str = "/tmp/strataiq-storage";
@@ -20,6 +22,7 @@ pub struct Config {
     pub redis_url: String,
     pub local_storage_root: PathBuf,
     pub public_base_url: String,
+    pub studio_jobs_queue: String,
     pub hmac_secret: String,
     pub tenant_policy_path: String,
     pub cors_allowed_origin: HeaderValue,
@@ -58,6 +61,7 @@ impl Config {
             redis_url: optional("REDIS_URL", "redis://localhost:6379"),
             local_storage_root: PathBuf::from(optional("LOCAL_STORAGE_ROOT", DEFAULT_STORAGE_ROOT)),
             public_base_url: optional("PUBLIC_BASE_URL", "http://localhost:8080"),
+            studio_jobs_queue: optional("STUDIO_JOBS_QUEUE", STUDIO_JOBS_QUEUE_NAME),
             hmac_secret: required("HMAC_SECRET")?,
             tenant_policy_path: optional("TENANT_POLICY_PATH", "config/tenant_policy.example.yaml"),
             cors_allowed_origin: parse(
@@ -75,6 +79,7 @@ impl Config {
             redis_url: "redis://127.0.0.1:1".to_owned(),
             local_storage_root: std::env::temp_dir().join("strataiq-test-storage"),
             public_base_url: "http://localhost:8080".to_owned(),
+            studio_jobs_queue: STUDIO_JOBS_QUEUE_NAME.to_owned(),
             hmac_secret: "test-secret".to_owned(),
             tenant_policy_path: String::new(),
             cors_allowed_origin: HeaderValue::from_static("http://localhost:5173"),

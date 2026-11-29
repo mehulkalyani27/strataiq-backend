@@ -38,6 +38,15 @@ pub trait StorageProvider: Send + Sync + std::fmt::Debug {
         relative_path: &str,
     ) -> AppResult<PathBuf>;
 
+    async fn write_bundle_file(
+        &self,
+        tenant_id: Uuid,
+        project_id: Uuid,
+        version: &str,
+        relative_path: &str,
+        data: Bytes,
+    ) -> AppResult<()>;
+
     fn public_artifact_url(
         &self,
         tenant_id: Uuid,
@@ -174,6 +183,25 @@ impl StorageProvider for LocalFsStorage {
         }
         self.ensure_within_root(&path)?;
         Ok(path)
+    }
+
+    async fn write_bundle_file(
+        &self,
+        tenant_id: Uuid,
+        project_id: Uuid,
+        version: &str,
+        relative_path: &str,
+        data: Bytes,
+    ) -> AppResult<()> {
+        let target = self.resolve_artifact_path(tenant_id, project_id, version, relative_path)?;
+        let io_error = |e: std::io::Error| AppError::Internal(format!("storage write failed: {e}"));
+        let parent = target
+            .parent()
+            .ok_or_else(|| AppError::Internal("no parent directory".to_owned()))?;
+        fs::create_dir_all(parent).await.map_err(io_error)?;
+        let temp = parent.join(format!(".{}.tmp", Uuid::new_v4()));
+        fs::write(&temp, &data).await.map_err(io_error)?;
+        fs::rename(&temp, &target).await.map_err(io_error)
     }
 
     fn public_artifact_url(

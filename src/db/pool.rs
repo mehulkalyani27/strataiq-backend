@@ -23,6 +23,13 @@ pub fn build_connect_options(config: &Config) -> AppResult<PgConnectOptions> {
     })
 }
 
+/// Connects on first use so the API can start (and serve /health) before the database is reachable.
+pub fn create_lazy_pool(config: &Config) -> AppResult<PgPool> {
+    Ok(PgPoolOptions::new()
+        .max_connections(MAX_POOL_CONNECTIONS)
+        .connect_lazy_with(build_connect_options(config)?))
+}
+
 pub async fn create_pool(config: &Config) -> AppResult<PgPool> {
     let pool = PgPoolOptions::new()
         .max_connections(MAX_POOL_CONNECTIONS)
