@@ -13,8 +13,8 @@ pub enum AppError {
     Conflict(String),
     #[error("payload too large")]
     PayloadTooLarge,
-    #[error("unsupported media type: {0}")]
-    UnsupportedMediaType(String),
+    #[error("source validation failed: {0}")]
+    UnprocessableSource(String),
     #[error("service unavailable: {0}")]
     Unavailable(String),
     #[error("not implemented")]
@@ -37,7 +37,7 @@ impl AppError {
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
             Self::Conflict(_) => StatusCode::CONFLICT,
             Self::PayloadTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
-            Self::UnsupportedMediaType(_) => StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            Self::UnprocessableSource(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::Unavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
             Self::NotImplemented => StatusCode::NOT_IMPLEMENTED,
             Self::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
@@ -51,7 +51,7 @@ impl AppError {
             Self::Unauthorized => "UNAUTHORIZED",
             Self::Conflict(_) => "CONFLICT",
             Self::PayloadTooLarge => "PAYLOAD_TOO_LARGE",
-            Self::UnsupportedMediaType(_) => "UNSUPPORTED_MEDIA_TYPE",
+            Self::UnprocessableSource(_) => "SOURCE_VALIDATION_FAILED",
             Self::Unavailable(_) => "UNAVAILABLE",
             Self::NotImplemented => "NOT_IMPLEMENTED",
             Self::Internal(_) => "INTERNAL",

@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 use chrono::{DateTime, Utc};
 use sqlx::{types::Json, FromRow, PgPool};
 use uuid::Uuid;
@@ -7,8 +5,9 @@ use uuid::Uuid;
 use crate::{
     db::tenant_tx::TenantTx,
     domain::tower::{
-        assign_unit_codes, slugify, FloorScope, FloorSlotRecord, FloorTemplateRecord,
-        TemplateCompletion, Tower, UnitShellSummary,
+        assign_unit_codes, slugify, DerivedBuilding, FloorSlotRecord, FloorTemplateRecord,
+        TemplateCompletion, Tower, UnitShellSummary, DEFAULT_FLOOR_HEIGHT_M, DEFAULT_UNIT_PREFIX,
+        MAX_NAME_CHARS,
     },
     error::{AppError, AppResult},
 };
@@ -29,11 +28,6 @@ struct SlotRow {
     label: String,
     floor_height_m: Option<f64>,
     template_id: Option<Uuid>,
-    unit_prefix: Option<String>,
-    unit_code_overrides: Json<HashMap<String, String>>,
-    alignment_offset_x: f64,
-    alignment_offset_y: f64,
-    alignment_source: String,
 }
 
 #[derive(FromRow)]
@@ -68,10 +62,6 @@ impl From<SlotRow> for FloorSlotRecord {
             label: row.label,
             floor_height_m: row.floor_height_m,
             template_id: row.template_id,
-            unit_prefix: row.unit_prefix,
-            unit_code_overrides: row.unit_code_overrides.0,
-            alignment_offset: [row.alignment_offset_x, row.alignment_offset_y],
-            alignment_source: row.alignment_source,
         }
     }
 }
@@ -98,42 +88,26 @@ pub struct TowerData {
     pub templates: Vec<FloorTemplateRecord>,
 }
 
-#[derive(Debug, Default)]
-pub struct SlotUpdate {
-    pub label: Option<String>,
-    pub floor_height_m: Option<f64>,
-    pub reset_floor_height: bool,
-    pub unit_prefix: Option<String>,
-    pub unit_code_overrides: Option<HashMap<String, String>>,
-    pub alignment_offset_xy: Option<[f64; 2]>,
-    pub reset_alignment: bool,
-}
-
 #[derive(Debug)]
-pub struct NewTemplate {
-    pub id: Uuid,
-    pub label: String,
-    pub scope: FloorScope,
-    pub source_filename: String,
-    pub design_vibe: Option<String>,
-    pub overall_length_m: Option<f64>,
-    pub floors: (i32, i32),
-    /// Names the slot itself when a single floor was uploaded with an explicit label.
-    pub slot_label: Option<String>,
+pub struct NewBuilding<'a> {
+    pub tower_id: Uuid,
+    pub name: &'a str,
+    pub template_id: Uuid,
+    pub template_label: &'a str,
+    pub source_filename: &'a str,
 }
 
-pub async fn create_tower(
+/// One upload is one building: a project, its tower, floor 1 and the template that will fill it, in one transaction.
+/// Storeys, heights and the real name are applied later from the studio's completion.
+pub async fn create_building(
     pool: &PgPool,
     tenant_id: Uuid,
-    name: &str,
-    total_floors: i32,
-    default_floor_height_m: f64,
-    unit_prefix: &str,
+    new: &NewBuilding<'_>,
 ) -> AppResult<Tower> {
-    let project_id = Uuid::new_v4();
+    let project_id = new.tower_id;
     let slug = format!(
         "{}-{}",
-        slugify(name),
+        slugify(new.name),
         &project_id.simple().to_string()[..8]
     );
     let mut tx = TenantTx::begin(pool, tenant_id).await?;
@@ -145,33 +119,42 @@ pub async fn create_tower(
         .await?;
     sqlx::query(
         "INSERT INTO towers (project_id, tenant_id, name, total_floors, default_floor_height_m, unit_prefix)
-         VALUES ($1, $2, $3, $4, $5, $6)",
+         VALUES ($1, $2, $3, 1, $4, $5)",
     )
     .bind(project_id)
     .bind(tenant_id)
-    .bind(name)
-    .bind(total_floors)
-    .bind(default_floor_height_m)
-    .bind(unit_prefix)
+    .bind(new.name)
+    .bind(DEFAULT_FLOOR_HEIGHT_M)
+    .bind(DEFAULT_UNIT_PREFIX)
     .execute(&mut **tx.conn())
     .await?;
     sqlx::query(
-        "INSERT INTO floor_slots (id, tenant_id, tower_id, floor_number, label)
-         SELECT gen_random_uuid(), $1, $2, n, CASE WHEN n = 1 THEN 'Ground' ELSE 'Floor ' || n END
-         FROM generate_series(1, $3) AS n",
+        "INSERT INTO floor_templates (id, tenant_id, tower_id, label, source_filename)
+         VALUES ($1, $2, $3, $4, $5)",
+    )
+    .bind(new.template_id)
+    .bind(tenant_id)
+    .bind(project_id)
+    .bind(new.template_label)
+    .bind(new.source_filename)
+    .execute(&mut **tx.conn())
+    .await?;
+    sqlx::query(
+        "INSERT INTO floor_slots (id, tenant_id, tower_id, floor_number, label, template_id)
+         VALUES (gen_random_uuid(), $1, $2, 1, 'Floor 1', $3)",
     )
     .bind(tenant_id)
     .bind(project_id)
-    .bind(total_floors)
+    .bind(new.template_id)
     .execute(&mut **tx.conn())
     .await?;
     tx.commit().await?;
     Ok(Tower {
         id: project_id,
-        name: name.to_owned(),
-        total_floors,
-        default_floor_height_m,
-        unit_prefix: unit_prefix.to_owned(),
+        name: new.name.to_owned(),
+        total_floors: 1,
+        default_floor_height_m: DEFAULT_FLOOR_HEIGHT_M,
+        unit_prefix: DEFAULT_UNIT_PREFIX.to_owned(),
     })
 }
 
@@ -184,8 +167,7 @@ pub async fn load_tower(pool: &PgPool, tenant_id: Uuid, tower_id: Uuid) -> AppRe
     .fetch_one(&mut **tx.conn())
     .await?;
     let slots: Vec<SlotRow> = sqlx::query_as(
-        "SELECT id, floor_number, label, floor_height_m, template_id, unit_prefix, unit_code_overrides,
-                alignment_offset_x, alignment_offset_y, alignment_source
+        "SELECT id, floor_number, label, floor_height_m, template_id
          FROM floor_slots WHERE tower_id = $1 ORDER BY floor_number",
     )
     .bind(tower_id)
@@ -206,133 +188,6 @@ pub async fn load_tower(pool: &PgPool, tenant_id: Uuid, tower_id: Uuid) -> AppRe
     })
 }
 
-pub async fn update_slot(
-    pool: &PgPool,
-    tenant_id: Uuid,
-    tower_id: Uuid,
-    floor: i32,
-    update: SlotUpdate,
-) -> AppResult<()> {
-    let mut tx = TenantTx::begin(pool, tenant_id).await?;
-    let exists: Option<(Uuid,)> =
-        sqlx::query_as("SELECT id FROM floor_slots WHERE tower_id = $1 AND floor_number = $2")
-            .bind(tower_id)
-            .bind(floor)
-            .fetch_optional(&mut **tx.conn())
-            .await?;
-    if exists.is_none() {
-        return Err(AppError::NotFound);
-    }
-    sqlx::query(
-        "UPDATE floor_slots SET
-            label = COALESCE($3, label),
-            floor_height_m = CASE WHEN $5 THEN NULL ELSE COALESCE($4, floor_height_m) END,
-            unit_prefix = COALESCE($6, unit_prefix),
-            unit_code_overrides = COALESCE($7, unit_code_overrides)
-         WHERE tower_id = $1 AND floor_number = $2",
-    )
-    .bind(tower_id)
-    .bind(floor)
-    .bind(update.label)
-    .bind(update.floor_height_m)
-    .bind(update.reset_floor_height)
-    .bind(update.unit_prefix)
-    .bind(update.unit_code_overrides.map(Json))
-    .execute(&mut **tx.conn())
-    .await?;
-    if let Some([x, y]) = update.alignment_offset_xy {
-        sqlx::query(
-            "UPDATE floor_slots SET alignment_offset_x = $3, alignment_offset_y = $4, alignment_source = 'MANUAL'
-             WHERE tower_id = $1 AND floor_number = $2",
-        )
-        .bind(tower_id)
-        .bind(floor)
-        .bind(x)
-        .bind(y)
-        .execute(&mut **tx.conn())
-        .await?;
-    } else if update.reset_alignment {
-        sqlx::query(
-            "UPDATE floor_slots s SET alignment_source = 'AUTO',
-                alignment_offset_x = COALESCE(t.alignment_x, 0), alignment_offset_y = COALESCE(t.alignment_y, 0)
-             FROM floor_slots own LEFT JOIN floor_templates t ON t.id = own.template_id
-             WHERE s.id = own.id AND s.tower_id = $1 AND s.floor_number = $2",
-        )
-        .bind(tower_id)
-        .bind(floor)
-        .execute(&mut **tx.conn())
-        .await?;
-    }
-    tx.commit().await?;
-    Ok(())
-}
-
-/// Creates a template and rebinds only the slots in its floor range; every other slot keeps its template untouched.
-/// Returns the tower's reference template (the alignment anchor), if one is already READY.
-pub async fn create_and_bind_template(
-    pool: &PgPool,
-    tenant_id: Uuid,
-    tower_id: Uuid,
-    new: &NewTemplate,
-) -> AppResult<Option<Uuid>> {
-    let mut tx = TenantTx::begin(pool, tenant_id).await?;
-    sqlx::query(
-        "INSERT INTO floor_templates (id, tenant_id, tower_id, label, scope, source_filename, design_vibe, overall_length_m)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
-    )
-    .bind(new.id)
-    .bind(tenant_id)
-    .bind(tower_id)
-    .bind(&new.label)
-    .bind(new.scope.as_str())
-    .bind(&new.source_filename)
-    .bind(&new.design_vibe)
-    .bind(new.overall_length_m)
-    .execute(&mut **tx.conn())
-    .await?;
-    sqlx::query(
-        "UPDATE floor_slots SET template_id = $3, label = COALESCE($5, label),
-            alignment_offset_x = CASE WHEN alignment_source = 'AUTO' THEN 0 ELSE alignment_offset_x END,
-            alignment_offset_y = CASE WHEN alignment_source = 'AUTO' THEN 0 ELSE alignment_offset_y END
-         WHERE tower_id = $1 AND floor_number BETWEEN $2 AND $4",
-    )
-    .bind(tower_id)
-    .bind(new.floors.0)
-    .bind(new.id)
-    .bind(new.floors.1)
-    .bind(&new.slot_label)
-    .execute(&mut **tx.conn())
-    .await?;
-    let reference: Option<(Uuid,)> = sqlx::query_as(
-        "SELECT id FROM floor_templates WHERE tower_id = $1 AND status = 'READY' AND id <> $2
-         ORDER BY (alignment_method = 'REFERENCE') DESC, created_at LIMIT 1",
-    )
-    .bind(tower_id)
-    .bind(new.id)
-    .fetch_optional(&mut **tx.conn())
-    .await?;
-    tx.commit().await?;
-    Ok(reference.map(|r| r.0))
-}
-
-pub async fn slot_template(
-    pool: &PgPool,
-    tenant_id: Uuid,
-    tower_id: Uuid,
-    floor: i32,
-) -> AppResult<Option<Uuid>> {
-    let mut tx = TenantTx::begin(pool, tenant_id).await?;
-    let row: Option<(Option<Uuid>,)> = sqlx::query_as(
-        "SELECT template_id FROM floor_slots WHERE tower_id = $1 AND floor_number = $2",
-    )
-    .bind(tower_id)
-    .bind(floor)
-    .fetch_optional(&mut **tx.conn())
-    .await?;
-    tx.commit().await?;
-    row.map(|r| r.0).ok_or(AppError::NotFound)
-}
-
 pub async fn complete_template(
     pool: &PgPool,
     tenant_id: Uuid,
@@ -340,31 +195,12 @@ pub async fn complete_template(
     template_id: Uuid,
     completion: &TemplateCompletion,
 ) -> AppResult<()> {
-    let ready = completion.status == "READY";
-    if !ready && completion.status != "FAILED" && completion.status != "PROCESSING" {
-        return Err(AppError::BadRequest(format!(
-            "unsupported status: {}",
-            completion.status
-        )));
-    }
+    completion.validate()?;
     let mut tx = TenantTx::begin(pool, tenant_id).await?;
-    let (ax, ay, method, confidence) =
-        completion
-            .alignment
-            .as_ref()
-            .map_or((0.0, 0.0, None, None), |a| {
-                (
-                    a.offset_xy[0],
-                    a.offset_xy[1],
-                    Some(a.method.clone()),
-                    Some(a.confidence),
-                )
-            });
     let updated = sqlx::query(
         "UPDATE floor_templates SET status = $3, error = $4, manifest_path = COALESCE($5, manifest_path),
-            bake_input_sha256 = COALESCE($6, bake_input_sha256), alignment_x = $7, alignment_y = $8,
-            alignment_method = $9, alignment_confidence = $10, scale = $11,
-            unit_shells = $12, bake_status = COALESCE($13, bake_status), updated_at = now()
+            bake_input_sha256 = COALESCE($6, bake_input_sha256), scale = $7, unit_shells = $8,
+            bake_status = COALESCE($9, bake_status), updated_at = now()
          WHERE id = $2 AND tower_id = $1",
     )
     .bind(tower_id)
@@ -373,10 +209,6 @@ pub async fn complete_template(
     .bind(&completion.error)
     .bind(&completion.manifest_path)
     .bind(&completion.bake_input_sha256)
-    .bind(ax)
-    .bind(ay)
-    .bind(method)
-    .bind(confidence)
     .bind(completion.scale.clone().map(Json))
     .bind(Json(&completion.unit_shells))
     .bind(&completion.bake_status)
@@ -385,17 +217,8 @@ pub async fn complete_template(
     if updated.rows_affected() == 0 {
         return Err(AppError::NotFound);
     }
-    if ready {
-        sqlx::query(
-            "UPDATE floor_slots SET alignment_offset_x = $3, alignment_offset_y = $4
-             WHERE tower_id = $1 AND template_id = $2 AND alignment_source = 'AUTO'",
-        )
-        .bind(tower_id)
-        .bind(template_id)
-        .bind(ax)
-        .bind(ay)
-        .execute(&mut **tx.conn())
-        .await?;
+    if let (true, Some(building)) = (completion.is_ready(), &completion.building) {
+        apply_building(&mut tx, tenant_id, tower_id, template_id, building).await?;
         sync_units(
             &mut tx,
             tenant_id,
@@ -409,6 +232,57 @@ pub async fn complete_template(
     Ok(())
 }
 
+/// Reshapes the tower to the storeys read from the file: name, floor count, labels and heights.
+async fn apply_building(
+    tx: &mut TenantTx<'_>,
+    tenant_id: Uuid,
+    tower_id: Uuid,
+    template_id: Uuid,
+    building: &DerivedBuilding,
+) -> AppResult<()> {
+    let floors = i32::try_from(building.storeys.len())
+        .map_err(|_| AppError::BadRequest("too many storeys".to_owned()))?;
+    let name = building
+        .name
+        .as_deref()
+        .map(str::trim)
+        .filter(|n| !n.is_empty())
+        .map(|n| n.chars().take(MAX_NAME_CHARS).collect::<String>());
+    sqlx::query(
+        "UPDATE towers SET total_floors = $2, name = COALESCE($3, name) WHERE project_id = $1",
+    )
+    .bind(tower_id)
+    .bind(floors)
+    .bind(name)
+    .execute(&mut **tx.conn())
+    .await?;
+    for storey in &building.storeys {
+        sqlx::query(
+            "INSERT INTO floor_slots (id, tenant_id, tower_id, floor_number, label, floor_height_m, template_id)
+             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6)
+             ON CONFLICT (tower_id, floor_number)
+             DO UPDATE SET label = EXCLUDED.label, floor_height_m = EXCLUDED.floor_height_m,
+                template_id = EXCLUDED.template_id",
+        )
+        .bind(tenant_id)
+        .bind(tower_id)
+        .bind(storey.floor_number)
+        .bind(&storey.label)
+        .bind(storey.height_m)
+        .bind(template_id)
+        .execute(&mut **tx.conn())
+        .await?;
+    }
+    sqlx::query(
+        "UPDATE floor_slots SET template_id = NULL WHERE tower_id = $1 AND floor_number > $2",
+    )
+    .bind(tower_id)
+    .bind(floors)
+    .execute(&mut **tx.conn())
+    .await?;
+    Ok(())
+}
+
 async fn sync_units(
     tx: &mut TenantTx<'_>,
     tenant_id: Uuid,
@@ -416,32 +290,22 @@ async fn sync_units(
     template_id: Uuid,
     shells: &[UnitShellSummary],
 ) -> AppResult<()> {
-    let (default_prefix,): (String,) =
+    let (prefix,): (String,) =
         sqlx::query_as("SELECT unit_prefix FROM towers WHERE project_id = $1")
             .bind(tower_id)
             .fetch_one(&mut **tx.conn())
             .await?;
-    let slots: Vec<SlotRow> = sqlx::query_as(
-        "SELECT id, floor_number, label, floor_height_m, template_id, unit_prefix, unit_code_overrides,
-                alignment_offset_x, alignment_offset_y, alignment_source
-         FROM floor_slots WHERE tower_id = $1 AND template_id = $2",
+    let slots: Vec<(Uuid, i32)> = sqlx::query_as(
+        "SELECT id, floor_number FROM floor_slots WHERE tower_id = $1 AND template_id = $2",
     )
     .bind(tower_id)
     .bind(template_id)
     .fetch_all(&mut **tx.conn())
     .await?;
-    let shell_ids: Vec<String> = shells.iter().map(|s| s.local_id.clone()).collect();
-    for slot in slots {
-        let prefix = slot
-            .unit_prefix
-            .clone()
-            .unwrap_or_else(|| default_prefix.clone());
-        for (code, local_id) in assign_unit_codes(
-            &prefix,
-            slot.floor_number,
-            shells,
-            &slot.unit_code_overrides.0,
-        ) {
+    for (slot_id, floor) in slots {
+        let codes = assign_unit_codes(&prefix, floor, shells);
+        let local_ids: Vec<String> = codes.iter().map(|(_, local)| local.clone()).collect();
+        for (code, local_id) in codes {
             sqlx::query(
                 "INSERT INTO units (id, tenant_id, project_id, external_ref, pick_shell_id, floor_slot_id, local_unit_id)
                  VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $4)
@@ -453,30 +317,15 @@ async fn sync_units(
             .bind(tower_id)
             .bind(code)
             .bind(local_id)
-            .bind(slot.id)
+            .bind(slot_id)
             .execute(&mut **tx.conn())
             .await?;
         }
         sqlx::query("UPDATE units SET status = 'SUPERSEDED' WHERE floor_slot_id = $1 AND NOT (local_unit_id = ANY($2))")
-            .bind(slot.id)
-            .bind(&shell_ids)
+            .bind(slot_id)
+            .bind(&local_ids)
             .execute(&mut **tx.conn())
             .await?;
     }
     Ok(())
-}
-
-pub async fn template_source(
-    pool: &PgPool,
-    tenant_id: Uuid,
-    template_id: Uuid,
-) -> AppResult<String> {
-    let mut tx = TenantTx::begin(pool, tenant_id).await?;
-    let row: (String,) =
-        sqlx::query_as("SELECT source_filename FROM floor_templates WHERE id = $1")
-            .bind(template_id)
-            .fetch_one(&mut **tx.conn())
-            .await?;
-    tx.commit().await?;
-    Ok(row.0)
 }

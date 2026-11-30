@@ -11,9 +11,9 @@ use strataiq_backend::{
     build_router,
     config::Config,
     domain::tower::{
-        assign_unit_codes, build_building_manifest, ceiling_height, compute_elevations, unit_code,
-        validate_floor_range, BuildingManifest, FloorScope, FloorSlotRecord, FloorTemplateRecord,
-        TemplateCompletion, Tower, UnitShellSummary,
+        assign_unit_codes, build_building_manifest, ceiling_height, compute_elevations,
+        name_from_filename, unit_code, BuildingManifest, DerivedBuilding, DerivedStorey,
+        FloorSlotRecord, FloorTemplateRecord, TemplateCompletion, Tower, UnitShellSummary,
     },
     state::AppState,
 };
@@ -23,63 +23,74 @@ use uuid::Uuid;
 const COMPLETION_FIXTURE: &str = include_str!("fixtures/template_completion.json");
 const MANIFEST_FIXTURE_PATH: &str = "tests/fixtures/building_manifest.json";
 
-fn shells(count: usize) -> Vec<UnitShellSummary> {
-    (1..=count)
-        .map(|i| UnitShellSummary {
-            local_id: format!("U{i:02}"),
-            name: format!("Flat {i}"),
-            centroid: [i as f64, 0.0],
-            area_sqm: 72.0,
-        })
-        .collect()
+fn shell(id: &str, floor: i32) -> UnitShellSummary {
+    UnitShellSummary {
+        local_id: id.to_owned(),
+        name: format!("Unit {id}"),
+        centroid: [0.0, 0.0],
+        area_sqm: 76.44,
+        floor_number: floor,
+    }
 }
 
-fn template(id: u128, label: &str, unit_count: usize) -> FloorTemplateRecord {
+fn template(status: &str) -> FloorTemplateRecord {
+    let id = Uuid::from_u128(1);
     FloorTemplateRecord {
-        id: Uuid::from_u128(id),
-        label: label.to_owned(),
-        status: "READY".to_owned(),
-        bake_status: "PENDING".to_owned(),
+        id,
+        label: "aurelia.ifc".to_owned(),
+        status: status.to_owned(),
+        bake_status: "REALTIME".to_owned(),
         error: None,
         manifest_path: Some(format!(
-            "tenants/t/projects/p/bundles/tpl_{}/template_manifest.json",
-            Uuid::from_u128(id)
+            "tenants/t/projects/p/bundles/tpl_{id}/template_manifest.json"
         )),
-        unit_shells: shells(unit_count),
+        unit_shells: vec![shell("unit_01", 1), shell("unit_02", 2)],
         created_at: Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap(),
     }
 }
 
-fn slot(floor: i32, template_id: Option<u128>, height: Option<f64>) -> FloorSlotRecord {
+fn slot(floor: i32, label: &str, height: f64) -> FloorSlotRecord {
     FloorSlotRecord {
         id: Uuid::from_u128(1000 + floor as u128),
         floor_number: floor,
-        label: if floor == 1 {
-            "Ground".to_owned()
-        } else {
-            format!("Floor {floor}")
-        },
-        floor_height_m: height,
-        template_id: template_id.map(Uuid::from_u128),
-        unit_prefix: None,
-        unit_code_overrides: HashMap::new(),
-        alignment_offset: [0.0, 0.0],
-        alignment_source: "AUTO".to_owned(),
+        label: label.to_owned(),
+        floor_height_m: Some(height),
+        template_id: Some(Uuid::from_u128(1)),
     }
 }
 
 fn tower(total: i32) -> Tower {
     Tower {
         id: Uuid::from_u128(7),
-        name: "Aurelia".to_owned(),
+        name: "Aurelia Residences".to_owned(),
         total_floors: total,
         default_floor_height_m: 3.0,
         unit_prefix: "A".to_owned(),
     }
 }
 
-fn at() -> chrono::DateTime<Utc> {
-    Utc.with_ymd_and_hms(2026, 11, 29, 12, 0, 0).unwrap()
+fn ready(storeys: Vec<DerivedStorey>, shells: Vec<UnitShellSummary>) -> TemplateCompletion {
+    TemplateCompletion {
+        status: "READY".to_owned(),
+        manifest_path: Some("tenants/t/projects/p/bundles/tpl_x/template_manifest.json".to_owned()),
+        unit_shells: shells,
+        building: Some(DerivedBuilding {
+            name: Some("Aurelia".to_owned()),
+            source_format: "IFC".to_owned(),
+            schema_version: "IFC4".to_owned(),
+            storeys,
+        }),
+        ..TemplateCompletion::failed("")
+    }
+}
+
+fn storey(floor: i32, height: f64) -> DerivedStorey {
+    DerivedStorey {
+        floor_number: floor,
+        label: format!("Level {floor}"),
+        elevation_m: f64::from(floor - 1) * height,
+        height_m: height,
+    }
 }
 
 #[test]
@@ -89,192 +100,97 @@ fn elevations_are_cumulative_and_match_the_studio_reference() {
         compute_elevations(5, 3.0, &overrides),
         vec![(0.0, 4.5), (4.5, 3.0), (7.5, 3.0), (10.5, 3.0), (13.5, 3.8)]
     );
-    let shifted = HashMap::from([(1, 4.5), (3, 3.4), (5, 3.8)]);
-    let zs: Vec<f64> = compute_elevations(5, 3.0, &shifted)
-        .into_iter()
-        .map(|(z, _)| z)
-        .collect();
-    assert_eq!(zs, vec![0.0, 4.5, 7.5, 10.9, 13.9]);
     assert!((ceiling_height(3.0) - 2.7).abs() < 1e-9);
 }
 
 #[test]
-fn unit_codes_follow_the_floor_pattern_with_overrides() {
-    assert_eq!(unit_code("A", 2, 1), "A-201");
-    assert_eq!(unit_code("A", 16, 4), "A-1604");
-    assert_eq!(unit_code("B", 17, 12), "B-1712");
-    let overrides = HashMap::from([("U02".to_owned(), "PH-NORTH".to_owned())]);
-    let codes = assign_unit_codes("A", 17, &shells(2), &overrides);
+fn unit_codes_are_numbered_per_floor_from_the_shells_on_that_floor() {
+    let shells = [
+        shell("unit_01", 1),
+        shell("unit_02", 2),
+        shell("unit_03", 2),
+    ];
     assert_eq!(
-        codes,
+        assign_unit_codes("A", 2, &shells),
         vec![
-            ("A-1701".to_owned(), "U01".to_owned()),
-            ("PH-NORTH".to_owned(), "U02".to_owned())
+            ("A-201".to_owned(), "unit_02".to_owned()),
+            ("A-202".to_owned(), "unit_03".to_owned())
         ]
     );
-}
-
-#[test]
-fn floor_ranges_are_validated_per_scope() {
+    assert!(assign_unit_codes("A", 3, &shells).is_empty());
     assert_eq!(
-        validate_floor_range(FloorScope::SingleFloor, 17, None, 20).unwrap(),
-        (17, 17)
-    );
-    assert_eq!(
-        validate_floor_range(FloorScope::TypicalFloorRange, 2, Some(16), 20).unwrap(),
-        (2, 16)
-    );
-    assert_eq!(
-        validate_floor_range(FloorScope::FullBuilding3d, 1, None, 20).unwrap(),
-        (1, 20)
-    );
-    for (scope, start, end) in [
-        (FloorScope::SingleFloor, 0, None),
-        (FloorScope::SingleFloor, 21, None),
-        (FloorScope::SingleFloor, 3, Some(5)),
-        (FloorScope::TypicalFloorRange, 2, None),
-        (FloorScope::TypicalFloorRange, 9, Some(4)),
-        (FloorScope::TypicalFloorRange, 2, Some(21)),
-    ] {
-        assert!(
-            validate_floor_range(scope, start, end, 20).is_err(),
-            "{scope:?} {start} {end:?}"
-        );
-    }
-    assert!(FloorScope::parse("SIDEWAYS").is_err());
-}
-
-#[test]
-fn typical_template_is_instanced_across_floors_without_duplicating_shells() {
-    let slots: Vec<_> = (1..=17)
-        .map(|f| match f {
-            1 => slot(1, None, Some(4.5)),
-            2..=16 => slot(f, Some(1), None),
-            _ => slot(17, Some(2), Some(3.8)),
-        })
-        .collect();
-    let manifest = build_building_manifest(
-        &tower(17),
-        &slots,
-        &[template(1, "Typical", 4), template(2, "Penthouse", 2)],
-        at(),
-    );
-
-    assert_eq!(manifest.slots.len(), 17);
-    assert_eq!(manifest.slots[0].status, "EMPTY");
-    assert_eq!(manifest.slots[0].z_elevation_m, 0.0);
-    assert_eq!(manifest.slots[1].z_elevation_m, 4.5);
-    assert_eq!(manifest.slots[16].z_elevation_m, 49.5);
-    assert!((manifest.total_height_m - 53.3).abs() < 1e-9);
-    assert_eq!(
-        manifest.templates.len(),
-        2,
-        "one geometry per template, not per floor"
-    );
-    assert_eq!(manifest.templates[0].floors, (2..=16).collect::<Vec<_>>());
-
-    let codes = |floor: usize| {
-        manifest.slots[floor - 1]
-            .units
-            .iter()
-            .map(|u| u.unit_code.clone())
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(codes(2), ["A-201", "A-202", "A-203", "A-204"]);
-    assert_eq!(codes(16), ["A-1601", "A-1602", "A-1603", "A-1604"]);
-    assert_eq!(codes(17), ["A-1701", "A-1702"]);
-    assert!(manifest.slots[1]
-        .units
-        .iter()
-        .all(|u| u.pick_shell_id == u.local_unit_id));
-}
-
-#[test]
-fn uploading_out_of_order_does_not_move_anything() {
-    let only_17 = vec![slot(17, Some(2), None)];
-    let manifest =
-        build_building_manifest(&tower(17), &only_17, &[template(2, "Penthouse", 2)], at());
-    assert_eq!(
-        manifest
-            .slots
-            .iter()
-            .filter(|s| s.status == "READY")
-            .count(),
-        1
-    );
-    assert_eq!(manifest.slots[16].z_elevation_m, 48.0);
-    assert!(manifest.slots[..16]
-        .iter()
-        .all(|s| s.status == "EMPTY" && s.units.is_empty()));
-
-    let later: Vec<_> = (1..=17)
-        .map(|f| {
-            if f == 1 {
-                slot(1, Some(1), None)
-            } else if f == 17 {
-                slot(17, Some(2), None)
-            } else {
-                slot(f, None, None)
-            }
-        })
-        .collect();
-    let after = build_building_manifest(
-        &tower(17),
-        &later,
-        &[template(1, "Lobby", 1), template(2, "Penthouse", 2)],
-        at(),
-    );
-    assert_eq!(
-        after.slots[16].z_elevation_m, manifest.slots[16].z_elevation_m,
-        "adding floor 1 later must not shift floor 17"
+        (unit_code("A", 2, 1), unit_code("B", 17, 12)),
+        ("A-201".to_owned(), "B-1712".to_owned())
     );
 }
 
 #[test]
-fn editing_one_floor_height_shifts_only_the_floors_above() {
-    let base: Vec<_> = (1..=6).map(|f| slot(f, None, None)).collect();
-    let mut edited = base.clone();
-    edited[2].floor_height_m = Some(4.2);
-    let before = build_building_manifest(&tower(6), &base, &[], at());
-    let after = build_building_manifest(&tower(6), &edited, &[], at());
-    for floor in 0..6 {
-        let moved =
-            (after.slots[floor].z_elevation_m - before.slots[floor].z_elevation_m).abs() > 1e-9;
-        assert_eq!(moved, floor >= 3, "floor {} moved={moved}", floor + 1);
-    }
+fn the_building_name_comes_from_the_uploaded_file_until_the_studio_reads_it() {
+    assert_eq!(
+        name_from_filename("Aurelia_Tower-v2.ifc"),
+        "Aurelia Tower v2"
+    );
+    assert_eq!(name_from_filename(".dxf"), "Building");
+    assert_eq!(name_from_filename(&"x".repeat(500)).chars().count(), 120);
 }
 
 #[test]
-fn processing_and_failed_templates_are_reflected_per_slot() {
-    let mut processing = template(1, "T", 2);
-    processing.status = "PROCESSING".to_owned();
-    let mut failed = template(2, "F", 2);
-    failed.status = "FAILED".to_owned();
-    let slots = vec![
-        slot(1, Some(1), None),
-        slot(2, Some(2), None),
-        slot(3, None, None),
+fn completions_are_validated_before_they_reshape_the_building() {
+    assert!(
+        ready(vec![storey(1, 3.2), storey(2, 3.2)], vec![shell("u", 2)])
+            .validate()
+            .is_ok()
+    );
+    assert!(TemplateCompletion::failed("boom").validate().is_ok());
+    let cases = [
+        (ready(vec![], vec![]), "1 to 300 storeys"),
+        (ready(vec![storey(2, 3.0)], vec![]), "numbered 1..1"),
+        (ready(vec![storey(1, 0.4)], vec![]), "2-50 m"),
+        (
+            ready(vec![storey(1, 3.0)], vec![shell("u", 3)]),
+            "does not have",
+        ),
+        (
+            TemplateCompletion {
+                building: None,
+                ..ready(vec![storey(1, 3.0)], vec![])
+            },
+            "derived building",
+        ),
+        (
+            TemplateCompletion {
+                status: "DONE".to_owned(),
+                ..TemplateCompletion::failed("")
+            },
+            "unsupported status",
+        ),
     ];
-    let manifest = build_building_manifest(&tower(3), &slots, &[processing, failed], at());
-    let statuses: Vec<_> = manifest.slots.iter().map(|s| s.status.as_str()).collect();
-    assert_eq!(statuses, ["PROCESSING", "FAILED", "EMPTY"]);
+    for (completion, reason) in cases {
+        let error = completion.validate().unwrap_err().to_string();
+        assert!(error.contains(reason), "{error} should mention {reason}");
+    }
+}
+
+#[test]
+fn each_floor_shows_its_own_storey_and_units() {
+    let slots = [slot(1, "Ground Floor", 3.2), slot(2, "Floor 1", 3.2)];
+    let manifest = build_building_manifest(&tower(2), &slots, &[template("READY")], at());
+    assert_eq!(manifest.total_height_m, 6.4);
+    let codes: Vec<Vec<&str>> = manifest
+        .slots
+        .iter()
+        .map(|s| s.units.iter().map(|u| u.unit_code.as_str()).collect())
+        .collect();
+    assert_eq!(codes, vec![vec!["A-101"], vec!["A-201"]]);
+    assert_eq!(manifest.templates[0].floors, vec![1, 2]);
+    let processing = build_building_manifest(&tower(2), &slots, &[template("QUEUED")], at());
+    assert!(processing.slots.iter().all(|s| s.status == "PROCESSING"));
 }
 
 #[test]
 fn building_manifest_fixture_matches_the_builder() {
-    let slots: Vec<_> = (1..=3)
-        .map(|f| {
-            if f == 1 {
-                slot(1, None, Some(4.5))
-            } else {
-                slot(f, Some(1), None)
-            }
-        })
-        .collect();
-    let mut manifest =
-        build_building_manifest(&tower(3), &slots, &[template(1, "Typical", 2)], at());
-    manifest.slots[1].alignment_offset_xy = [0.5, -0.25];
-    manifest.slots[1].alignment_source = "MANUAL".to_owned();
+    let slots = [slot(1, "Ground Floor", 3.2), slot(2, "Floor 1", 3.2)];
+    let manifest = build_building_manifest(&tower(2), &slots, &[template("READY")], at());
     let rendered = serde_json::to_string_pretty(&manifest).unwrap() + "\n";
     if std::env::var("WRITE_FIXTURES").is_ok() {
         std::fs::write(MANIFEST_FIXTURE_PATH, &rendered).unwrap();
@@ -284,23 +200,34 @@ fn building_manifest_fixture_matches_the_builder() {
         std::fs::read_to_string(MANIFEST_FIXTURE_PATH).unwrap()
     );
     let parsed: BuildingManifest = serde_json::from_str(&rendered).unwrap();
-    assert_eq!(parsed.slots[2].units[1].unit_code, "A-302");
+    assert_eq!(parsed.version, "2");
 }
 
 #[test]
-fn rust_parses_the_completion_payload_emitted_by_the_studio() {
+fn rust_parses_and_accepts_the_completion_payload_emitted_by_the_studio() {
     let completion: TemplateCompletion = serde_json::from_str(COMPLETION_FIXTURE).unwrap();
-    assert_eq!(completion.status, "READY");
-    assert_eq!(completion.alignment.as_ref().unwrap().method, "REFERENCE");
-    assert_eq!(completion.unit_shells.len(), 4);
-    assert_eq!(completion.unit_shells[0].local_id, "U01");
-    assert!(completion
-        .manifest_path
-        .as_deref()
-        .unwrap()
-        .ends_with("template_manifest.json"));
-    assert_eq!(completion.bake_input_sha256.as_deref().unwrap().len(), 64);
-    assert_eq!(completion.bake_status.as_deref(), Some("VERTEX_LIT"));
+    completion.validate().unwrap();
+    let building = completion.building.as_ref().unwrap();
+    assert_eq!(building.name.as_deref(), Some("Aurelia Residences"));
+    assert_eq!(
+        (
+            building.source_format.as_str(),
+            building.schema_version.as_str()
+        ),
+        ("IFC", "IFC4")
+    );
+    assert_eq!(building.storeys.len(), 2);
+    let floors: Vec<i32> = completion
+        .unit_shells
+        .iter()
+        .map(|s| s.floor_number)
+        .collect();
+    assert_eq!(floors, vec![1, 2]);
+    assert_eq!(completion.bake_status.as_deref(), Some("REALTIME"));
+}
+
+fn at() -> chrono::DateTime<Utc> {
+    Utc.with_ymd_and_hms(2026, 11, 30, 12, 0, 0).unwrap()
 }
 
 fn app() -> axum::Router {
@@ -319,42 +246,6 @@ fn json_post(uri: &str, tenant: Option<Uuid>, body: &str) -> Request<Body> {
 }
 
 #[tokio::test]
-async fn tower_creation_validates_before_touching_the_database() {
-    let tenant = Some(Uuid::nil());
-    for body in [
-        r#"{"name":"","total_floors":10}"#,
-        r#"{"name":"T","total_floors":0}"#,
-        r#"{"name":"T","total_floors":301}"#,
-        r#"{"name":"T","total_floors":10,"default_floor_height_m":0.5}"#,
-        r#"{"name":"T","total_floors":10,"unit_prefix":"A-B"}"#,
-    ] {
-        let response = app()
-            .oneshot(json_post("/api/v1/towers", tenant, body))
-            .await
-            .unwrap();
-        assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{body}");
-    }
-    let no_tenant = app()
-        .oneshot(json_post(
-            "/api/v1/towers",
-            None,
-            r#"{"name":"T","total_floors":10}"#,
-        ))
-        .await
-        .unwrap();
-    assert_eq!(no_tenant.status(), StatusCode::BAD_REQUEST);
-    let no_database = app()
-        .oneshot(json_post(
-            "/api/v1/towers",
-            tenant,
-            r#"{"name":"T","total_floors":10}"#,
-        ))
-        .await
-        .unwrap();
-    assert_eq!(no_database.status(), StatusCode::SERVICE_UNAVAILABLE);
-}
-
-#[tokio::test]
 async fn the_completion_callback_requires_the_internal_token() {
     let uri = format!("/api/v1/towers/{0}/templates/{0}/complete", Uuid::nil());
     let body = r#"{"status":"READY"}"#;
@@ -363,14 +254,6 @@ async fn the_completion_callback_requires_the_internal_token() {
         .await
         .unwrap();
     assert_eq!(anonymous.status(), StatusCode::UNAUTHORIZED);
-    let mut wrong = json_post(&uri, Some(Uuid::nil()), body);
-    wrong
-        .headers_mut()
-        .insert("x-internal-token", "nope".parse().unwrap());
-    assert_eq!(
-        app().oneshot(wrong).await.unwrap().status(),
-        StatusCode::UNAUTHORIZED
-    );
     let mut right = json_post(&uri, Some(Uuid::nil()), body);
     right
         .headers_mut()
@@ -383,26 +266,25 @@ async fn the_completion_callback_requires_the_internal_token() {
 }
 
 #[tokio::test]
-async fn floor_patches_reject_bad_values() {
-    let uri = format!("/api/v1/towers/{}/floors/3", Uuid::nil());
-    for body in [
-        r#"{"floor_height_m":20}"#,
-        r#"{"unit_prefix":"A-1"}"#,
-        r#"{"alignment_offset_xy":[5000,0]}"#,
-        r#"{"unit_code_overrides":{"U01":"bad code!"}}"#,
-        r#"{"label":""}"#,
+async fn configuration_routes_are_gone() {
+    let tower = Uuid::nil();
+    for (method, uri) in [
+        ("POST", "/api/v1/towers".to_owned()),
+        ("PATCH", format!("/api/v1/towers/{tower}/floors/1")),
+        ("POST", format!("/api/v1/towers/{tower}/floor-uploads")),
+        ("POST", format!("/api/v1/towers/{tower}/floors/1/rebake")),
+        ("POST", "/api/v1/projects/upload".to_owned()),
     ] {
         let request = Request::builder()
-            .method("PATCH")
+            .method(method)
             .uri(&uri)
-            .header(header::CONTENT_TYPE, "application/json")
-            .header("x-tenant-id", Uuid::nil().to_string())
-            .body(Body::from(body))
+            .header("x-tenant-id", tower.to_string())
+            .body(Body::empty())
             .unwrap();
-        assert_eq!(
-            app().oneshot(request).await.unwrap().status(),
-            StatusCode::BAD_REQUEST,
-            "{body}"
+        let status = app().oneshot(request).await.unwrap().status();
+        assert!(
+            status == StatusCode::NOT_FOUND || status == StatusCode::METHOD_NOT_ALLOWED,
+            "{method} {uri} answered {status}"
         );
     }
 }

@@ -19,6 +19,9 @@ use uuid::Uuid;
 
 const SCHEMA: &str = include_str!("../db/schema.sql");
 const BOUNDARY: &str = "X-TOWER-BOUNDARY";
+const IFC: &[u8] = include_bytes!("fixtures/sample_building.ifc");
+const DXF: &[u8] = include_bytes!("fixtures/sample_plan.dxf");
+const COMPLETION: &str = include_str!("fixtures/template_completion.json");
 
 struct Env {
     app: Router,
@@ -149,20 +152,20 @@ impl Env {
 
     async fn upload(
         &self,
-        tower: &str,
         tenant: Uuid,
-        fields: &[(&str, &str)],
+        filename: &str,
+        content: &[u8],
     ) -> (StatusCode, serde_json::Value) {
-        let mut body = String::new();
-        for (name, value) in fields {
-            body += &format!("--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n");
-        }
-        body += &format!(
-            "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"plan.dxf\"\r\nContent-Type: application/octet-stream\r\n\r\n0\nSECTION\r\n--{BOUNDARY}--\r\n"
-        );
+        let mut body = format!(
+            "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{filename}\"\r\n\
+             Content-Type: application/octet-stream\r\n\r\n"
+        )
+        .into_bytes();
+        body.extend(content);
+        body.extend(format!("\r\n--{BOUNDARY}--\r\n").as_bytes());
         let request = Request::builder()
             .method("POST")
-            .uri(format!("/api/v1/towers/{tower}/floor-uploads"))
+            .uri("/api/v1/showcases")
             .header("x-tenant-id", tenant.to_string())
             .header(
                 header::CONTENT_TYPE,
@@ -171,6 +174,15 @@ impl Env {
             .body(Body::from(body))
             .unwrap();
         self.send(request).await
+    }
+
+    async fn queue_length(&self) -> usize {
+        let mut conn = redis::Client::open(self.redis_url.as_str())
+            .unwrap()
+            .get_multiplexed_async_connection()
+            .await
+            .unwrap();
+        conn.llen(&self.queue).await.unwrap()
     }
 
     async fn complete(
@@ -209,433 +221,199 @@ impl Env {
     }
 }
 
-fn completion(shell_count: usize, offset: [f64; 2], method: &str) -> String {
-    let shells: Vec<_> = (1..=shell_count)
-        .map(|i| serde_json::json!({"local_id": format!("U{i:02}"), "name": format!("Flat {i}"), "centroid": [i, 0.0], "area_sqm": 72.0}))
-        .collect();
-    serde_json::json!({
-        "status": "READY", "manifest_path": "tenants/x/projects/y/bundles/tpl_z/template_manifest.json",
-        "alignment": {"offset_xy": offset, "method": method, "confidence": 0.9},
-        "unit_shells": shells, "bake_input_sha256": "a".repeat(64)
-    })
-    .to_string()
+async fn count(pool: &PgPool, table: &str) -> i64 {
+    sqlx::query_scalar(&format!("SELECT count(*) FROM {table}"))
+        .fetch_one(pool)
+        .await
+        .unwrap()
 }
 
 #[tokio::test]
-async fn tower_stack_from_creation_to_inventory_and_manifest() {
+async fn one_upload_becomes_a_building_reshaped_by_the_studio() {
     let Some(env) = setup().await else { return };
     let tenant = env.tenant_a;
 
-    let (status, tower) = env
-        .request(
-            "POST",
-            "/api/v1/towers",
-            tenant,
-            Some(r#"{"name":"Aurelia","total_floors":17,"unit_prefix":"A"}"#),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "{tower}");
-    let id = tower["id"].as_str().unwrap().to_owned();
-
-    let (_, manifest) = env
-        .request("GET", &format!("/api/v1/towers/{id}"), tenant, None)
-        .await;
-    assert_eq!(
-        manifest["slots"].as_array().unwrap().len(),
-        17,
-        "every floor exists from creation"
-    );
-    assert!(manifest["slots"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .all(|s| s["status"] == "EMPTY"));
-    assert_eq!(manifest["slots"][16]["z_elevation_m"], 48.0);
-
-    let (status, patched) = env
-        .request(
-            "PATCH",
-            &format!("/api/v1/towers/{id}/floors/1"),
-            tenant,
-            Some(r#"{"floor_height_m":4.5,"label":"Ground Lobby"}"#),
-        )
-        .await;
-    assert_eq!(status, StatusCode::OK);
-    assert_eq!(patched["slots"][1]["z_elevation_m"], 4.5);
-    assert_eq!(patched["slots"][16]["z_elevation_m"], 49.5);
-    assert_eq!(patched["slots"][0]["label"], "Ground Lobby");
-
-    let (status, accepted) = env
-        .upload(
-            &id,
-            tenant,
-            &[
-                ("scope", "TYPICAL_FLOOR_RANGE"),
-                ("floor_start", "2"),
-                ("floor_end", "16"),
-                ("label", "Typical"),
-            ],
-        )
-        .await;
+    let (status, accepted) = env.upload(tenant, "Sample Building.ifc", IFC).await;
     assert_eq!(status, StatusCode::ACCEPTED, "{accepted}");
-    let typical = accepted["template_id"].as_str().unwrap().to_owned();
+    assert_eq!(accepted["status"], "QUEUED");
+    assert_eq!(accepted["source"]["schema_version"], "IFC4");
+    let tower = accepted["tower_id"].as_str().unwrap().to_owned();
+    let template = accepted["template_id"].as_str().unwrap().to_owned();
+
     let job = env.popped_job().await;
-    assert_eq!(job["job_type"], "FLOOR_TEMPLATE_INGEST");
+    let mut keys: Vec<_> = job.as_object().unwrap().keys().cloned().collect();
+    keys.sort();
     assert_eq!(
-        (job["floor_start"].clone(), job["floor_end"].clone()),
-        (2.into(), 16.into())
+        keys,
+        [
+            "job_id",
+            "job_type",
+            "template_id",
+            "tenant_id",
+            "tower_id",
+            "upload_filename"
+        ]
     );
-    assert_eq!(
-        job["reference_template_id"],
-        serde_json::Value::Null,
-        "the first template becomes the reference"
-    );
-    assert!(job["upload_filename"]
-        .as_str()
-        .unwrap()
-        .ends_with("-plan.dxf"));
-    assert!(env
+    assert_eq!(job["job_type"], "BUILDING_INGEST");
+    let stored = env
         .storage
         .path()
-        .join(format!(
-            "tenants/{tenant}/projects/{id}/uploads/{}",
-            job["upload_filename"].as_str().unwrap()
-        ))
-        .is_file());
-
-    let url = |t: &str| format!("/api/v1/towers/{id}/templates/{t}/complete");
-    let body = completion(4, [0.0, 0.0], "REFERENCE");
-    assert_eq!(
-        env.complete(&id, &typical, tenant, None, &body).await,
-        StatusCode::UNAUTHORIZED
-    );
-    assert_eq!(
-        env.complete(&id, &typical, tenant, Some("wrong"), &body)
-            .await,
-        StatusCode::UNAUTHORIZED
-    );
-    assert_eq!(
-        env.complete(&id, &typical, tenant, Some("test-secret"), &body)
-            .await,
-        StatusCode::NO_CONTENT,
-        "{}",
-        url(&typical)
-    );
-
-    let units: Vec<(String,)> = sqlx::query_as(
-        "SELECT external_ref FROM units WHERE project_id = $1 ORDER BY external_ref",
-    )
-    .bind(Uuid::parse_str(&id).unwrap())
-    .fetch_all(&env.superuser)
-    .await
-    .unwrap();
-    assert_eq!(
-        units.len(),
-        60,
-        "15 floors x 4 units, one inventory row each, no geometry copies"
-    );
-    for code in ["A-201", "A-1601", "A-1604"] {
-        assert!(units.iter().any(|u| u.0 == code), "missing {code}");
-    }
+        .join(format!("tenants/{tenant}/projects/{tower}/uploads"))
+        .join(job["upload_filename"].as_str().unwrap());
+    assert_eq!(std::fs::read(stored).unwrap(), IFC);
 
     let (_, manifest) = env
-        .request(
-            "GET",
-            &format!("/api/v1/towers/{id}/building-manifest"),
-            tenant,
-            None,
-        )
+        .request("GET", &format!("/api/v1/towers/{tower}"), tenant, None)
         .await;
-    assert_eq!(manifest["slots"][1]["status"], "READY");
-    assert_eq!(manifest["slots"][1]["units"][0]["unit_code"], "A-201");
-    assert_eq!(manifest["slots"][0]["status"], "EMPTY");
-    assert_eq!(manifest["slots"][16]["status"], "EMPTY");
-    assert_eq!(manifest["templates"].as_array().unwrap().len(), 1);
-    let on_disk = std::fs::read_to_string(env.storage.path().join(format!(
-        "tenants/{tenant}/projects/{id}/bundles/building/building_manifest.json"
-    )))
-    .unwrap();
-    assert_eq!(
-        serde_json::from_str::<serde_json::Value>(&on_disk).unwrap()["slots"][1]["status"],
-        "READY"
-    );
+    assert_eq!(manifest["tower"]["name"], "Sample Building");
+    assert_eq!(manifest["tower"]["total_floors"], 1);
+    assert_eq!(manifest["slots"][0]["status"], "PROCESSING");
 
-    let (status, penthouse) = env
-        .upload(
-            &id,
-            tenant,
-            &[
-                ("scope", "SINGLE_FLOOR"),
-                ("floor_start", "17"),
-                ("label", "Penthouse"),
-            ],
-        )
-        .await;
-    assert_eq!(status, StatusCode::ACCEPTED);
-    let penthouse_id = penthouse["template_id"].as_str().unwrap().to_owned();
-    let (_, labelled) = env
-        .request("GET", &format!("/api/v1/towers/{id}"), tenant, None)
-        .await;
     assert_eq!(
-        labelled["slots"][16]["label"], "Penthouse",
-        "a single-floor label names the slot"
+        env.complete(&tower, &template, tenant, Some("wrong"), COMPLETION)
+            .await,
+        StatusCode::UNAUTHORIZED
     );
     assert_eq!(
-        labelled["slots"][1]["label"], "Floor 2",
-        "a range label stays on the template, not the slots"
-    );
-    let job = env.popped_job().await;
-    assert_eq!(
-        job["reference_template_id"],
-        typical.as_str(),
-        "later floors align to the reference template"
-    );
-    let ph = completion(2, [1.5, -2.0], "CORE_CENTROID");
-    assert_eq!(
-        env.complete(&id, &penthouse_id, tenant, Some("test-secret"), &ph)
+        env.complete(&tower, &template, tenant, Some("test-secret"), COMPLETION)
             .await,
         StatusCode::NO_CONTENT
     );
-
-    let (status, patched) = env
-        .request(
-            "PATCH",
-            &format!("/api/v1/towers/{id}/floors/17"),
-            tenant,
-            Some(r#"{"alignment_offset_xy":[2.0,-2.5]}"#),
-        )
-        .await;
-    assert_eq!(status, StatusCode::OK);
-    assert_eq!(
-        (
-            patched["slots"][16]["alignment_offset_xy"].clone(),
-            patched["slots"][16]["alignment_source"].clone()
-        ),
-        (serde_json::json!([2.0, -2.5]), "MANUAL".into())
-    );
-    assert_eq!(
-        env.complete(&id, &penthouse_id, tenant, Some("test-secret"), &ph)
-            .await,
-        StatusCode::NO_CONTENT
-    );
-    let (_, after) = env
-        .request("GET", &format!("/api/v1/towers/{id}"), tenant, None)
+    let (_, manifest) = env
+        .request("GET", &format!("/api/v1/towers/{tower}"), tenant, None)
         .await;
     assert_eq!(
-        after["slots"][16]["alignment_offset_xy"],
-        serde_json::json!([2.0, -2.5]),
-        "a re-bake must not overwrite a manual nudge"
+        manifest["tower"]["name"], "Aurelia Residences",
+        "the name inside the IFC wins"
     );
-    let (_, reset) = env
-        .request(
-            "PATCH",
-            &format!("/api/v1/towers/{id}/floors/17"),
-            tenant,
-            Some(r#"{"reset_alignment":true}"#),
-        )
-        .await;
+    assert_eq!(manifest["tower"]["total_floors"], 2);
+    let slots = manifest["slots"].as_array().unwrap();
+    let summary: Vec<_> = slots
+        .iter()
+        .map(|s| {
+            (
+                s["label"].clone(),
+                s["status"].clone(),
+                s["z_elevation_m"].clone(),
+                s["units"][0]["unit_code"].clone(),
+            )
+        })
+        .collect();
     assert_eq!(
-        reset["slots"][16]["alignment_offset_xy"],
-        serde_json::json!([1.5, -2.0])
-    );
-    assert_eq!(reset["slots"][16]["alignment_source"], "AUTO");
-
-    let (status, single) = env
-        .upload(
-            &id,
-            tenant,
-            &[
-                ("scope", "SINGLE_FLOOR"),
-                ("floor_start", "5"),
-                ("label", "Floor 5 refit"),
-            ],
-        )
-        .await;
-    assert_eq!(status, StatusCode::ACCEPTED);
-    let floor5 = single["template_id"].as_str().unwrap().to_owned();
-    let _ = env.popped_job().await;
-    assert_eq!(
-        env.complete(
-            &id,
-            &floor5,
-            tenant,
-            Some("test-secret"),
-            &completion(2, [0.0, 0.0], "CORE_CENTROID")
-        )
-        .await,
-        StatusCode::NO_CONTENT
-    );
-    let (_, final_manifest) = env
-        .request("GET", &format!("/api/v1/towers/{id}"), tenant, None)
-        .await;
-    let template_of = |floor: usize| {
-        final_manifest["slots"][floor - 1]["template_id"]
-            .as_str()
-            .unwrap_or("")
-            .to_owned()
-    };
-    assert_eq!(
-        (template_of(4), template_of(5), template_of(6)),
-        (typical.clone(), floor5.clone(), typical.clone()),
-        "only floor 5 was rebound"
+        summary,
+        vec![
+            (
+                "Ground Floor".into(),
+                "READY".into(),
+                0.0.into(),
+                "A-101".into()
+            ),
+            ("Floor 1".into(), "READY".into(), 3.2.into(), "A-201".into()),
+        ]
     );
     assert_eq!(
-        final_manifest["slots"][4]["units"]
-            .as_array()
-            .unwrap()
-            .len(),
-        2
+        manifest["templates"][0]["floors"],
+        serde_json::json!([1, 2])
     );
-    let superseded: Vec<(String,)> = sqlx::query_as(
-        "SELECT external_ref FROM units WHERE status = 'SUPERSEDED' ORDER BY external_ref",
-    )
-    .fetch_all(&env.superuser)
-    .await
-    .unwrap();
-    assert_eq!(
-        superseded,
-        vec![("A-503".to_owned(),), ("A-504".to_owned(),)],
-        "units that no longer exist are superseded, not deleted"
-    );
-
+    assert_eq!(count(&env.superuser, "units").await, 2);
+    let written = env.storage.path().join(format!(
+        "tenants/{tenant}/projects/{tower}/bundles/building/building_manifest.json"
+    ));
+    let on_disk: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(written).unwrap()).unwrap();
+    assert_eq!(on_disk["tower"]["total_floors"], 2);
     env.teardown().await;
 }
 
 #[tokio::test]
-async fn upload_validation_failed_queue_and_rebake() {
+async fn failures_are_loud_and_bad_files_never_reach_the_database_or_queue() {
     let Some(env) = setup().await else { return };
     let tenant = env.tenant_a;
-    let (_, tower) = env
-        .request(
-            "POST",
-            "/api/v1/towers",
-            tenant,
-            Some(r#"{"name":"Small","total_floors":5}"#),
-        )
-        .await;
-    let id = tower["id"].as_str().unwrap().to_owned();
 
-    for fields in [
-        vec![("scope", "SINGLE_FLOOR"), ("floor_start", "9")],
-        vec![("scope", "TYPICAL_FLOOR_RANGE"), ("floor_start", "2")],
-        vec![
-            ("scope", "TYPICAL_FLOOR_RANGE"),
-            ("floor_start", "4"),
-            ("floor_end", "2"),
-        ],
-        vec![("scope", "SIDEWAYS"), ("floor_start", "2")],
-        vec![("floor_start", "2")],
+    for (name, content) in [
+        ("spoof.ifc", DXF.to_vec()),
+        ("mesh.obj", b"v 0 0 0".to_vec()),
     ] {
-        let (status, _) = env.upload(&id, tenant, &fields).await;
-        assert_eq!(status, StatusCode::BAD_REQUEST, "{fields:?}");
+        let (status, body) = env.upload(tenant, name, &content).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+        assert_eq!(body["code"], "SOURCE_VALIDATION_FAILED");
     }
-    let (status, _) = env
-        .request(
-            "POST",
-            &format!("/api/v1/towers/{id}/floors/3/rebake"),
-            tenant,
-            None,
-        )
-        .await;
-    assert_eq!(
-        status,
-        StatusCode::BAD_REQUEST,
-        "an empty floor has nothing to re-bake"
-    );
+    assert_eq!(count(&env.superuser, "towers").await, 0);
+    assert_eq!(env.queue_length().await, 0);
 
-    let (_, accepted) = env
-        .upload(
-            &id,
-            tenant,
-            &[("scope", "SINGLE_FLOOR"), ("floor_start", "3")],
-        )
-        .await;
+    let (_, accepted) = env.upload(tenant, "plan.dxf", DXF).await;
+    let tower = accepted["tower_id"].as_str().unwrap().to_owned();
     let template = accepted["template_id"].as_str().unwrap().to_owned();
-    let _ = env.popped_job().await;
-    let failed =
-        serde_json::json!({"status": "FAILED", "error": "the drawing has no walls"}).to_string();
+    let failed = serde_json::json!({"status": "FAILED", "error": "PreflightFailedError: no walls"})
+        .to_string();
     assert_eq!(
-        env.complete(&id, &template, tenant, Some("test-secret"), &failed)
+        env.complete(&tower, &template, tenant, Some("test-secret"), &failed)
             .await,
         StatusCode::NO_CONTENT
     );
     let (_, manifest) = env
-        .request("GET", &format!("/api/v1/towers/{id}"), tenant, None)
+        .request("GET", &format!("/api/v1/towers/{tower}"), tenant, None)
         .await;
-    assert_eq!(manifest["slots"][2]["status"], "FAILED");
-    assert_eq!(manifest["slots"][3]["status"], "EMPTY");
-
-    let (status, _) = env
-        .request(
-            "POST",
-            &format!("/api/v1/towers/{id}/floors/3/rebake"),
-            tenant,
-            None,
-        )
-        .await;
-    assert_eq!(status, StatusCode::ACCEPTED);
-    let job = env.popped_job().await;
-    assert_eq!(job["template_id"], template.as_str());
+    assert_eq!(manifest["slots"][0]["status"], "FAILED");
     assert_eq!(
-        (job["floor_start"].clone(), job["floor_end"].clone()),
-        (3.into(), 3.into())
+        manifest["templates"][0]["error"],
+        "PreflightFailedError: no walls"
+    );
+
+    let tall: serde_json::Value = serde_json::from_str(COMPLETION).unwrap();
+    let mut invalid = tall.clone();
+    invalid["building"]["storeys"][0]["height_m"] = 0.4.into();
+    assert_eq!(
+        env.complete(
+            &tower,
+            &template,
+            tenant,
+            Some("test-secret"),
+            &invalid.to_string()
+        )
+        .await,
+        StatusCode::BAD_REQUEST
     );
     let (_, manifest) = env
-        .request("GET", &format!("/api/v1/towers/{id}"), tenant, None)
+        .request("GET", &format!("/api/v1/towers/{tower}"), tenant, None)
         .await;
-    assert_eq!(manifest["slots"][2]["status"], "PROCESSING");
+    assert!(manifest["templates"][0]["error"]
+        .as_str()
+        .unwrap()
+        .contains("the studio reported an invalid result"));
     env.teardown().await;
 }
 
 #[tokio::test]
-async fn towers_are_isolated_between_tenants_by_row_level_security() {
+async fn buildings_are_isolated_between_tenants_by_row_level_security() {
     let Some(env) = setup().await else { return };
-    let (_, tower) = env
-        .request(
-            "POST",
-            "/api/v1/towers",
-            env.tenant_a,
-            Some(r#"{"name":"Private","total_floors":3}"#),
-        )
-        .await;
-    let id = tower["id"].as_str().unwrap();
-
+    let (_, accepted) = env.upload(env.tenant_a, "private.ifc", IFC).await;
+    let tower = accepted["tower_id"].as_str().unwrap().to_owned();
+    let template = accepted["template_id"].as_str().unwrap().to_owned();
+    let uri = format!("/api/v1/towers/{tower}");
     assert_eq!(
-        env.request("GET", &format!("/api/v1/towers/{id}"), env.tenant_a, None)
-            .await
-            .0,
+        env.request("GET", &uri, env.tenant_a, None).await.0,
         StatusCode::OK
     );
     assert_eq!(
-        env.request("GET", &format!("/api/v1/towers/{id}"), env.tenant_b, None)
-            .await
-            .0,
+        env.request("GET", &uri, env.tenant_b, None).await.0,
         StatusCode::NOT_FOUND
     );
     assert_eq!(
-        env.request(
-            "PATCH",
-            &format!("/api/v1/towers/{id}/floors/1"),
+        env.complete(
+            &tower,
+            &template,
             env.tenant_b,
-            Some(r#"{"label":"hijack"}"#)
+            Some("test-secret"),
+            COMPLETION
         )
-        .await
-        .0,
-        StatusCode::NOT_FOUND
+        .await,
+        StatusCode::NOT_FOUND,
+        "another tenant cannot complete this building"
     );
-    let (status, _) = env
-        .upload(
-            id,
-            env.tenant_b,
-            &[("scope", "SINGLE_FLOOR"), ("floor_start", "1")],
-        )
-        .await;
-    assert_eq!(status, StatusCode::NOT_FOUND);
-    let (_, still) = env
-        .request("GET", &format!("/api/v1/towers/{id}"), env.tenant_a, None)
-        .await;
+    let (_, still) = env.request("GET", &uri, env.tenant_a, None).await;
     assert_eq!(
-        still["slots"][0]["label"], "Ground",
+        still["tower"]["total_floors"], 1,
         "the other tenant changed nothing"
     );
     env.teardown().await;

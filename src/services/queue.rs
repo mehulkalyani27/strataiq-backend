@@ -1,17 +1,12 @@
 use std::time::Duration;
 
 use redis::AsyncCommands;
-use uuid::Uuid;
 
 use crate::{
     constants::{HITL_FEEDBACK_QUEUE_NAME, REDIS_CONNECT_TIMEOUT_SECS},
-    domain::{hitl::HitlFeedbackMessage, tower::FloorIngestJob},
+    domain::{hitl::HitlFeedbackMessage, tower::BuildingIngestJob},
     error::{AppError, AppResult},
 };
-
-pub async fn enqueue_pipeline_job(_redis_url: &str, _job_id: Uuid) -> AppResult<()> {
-    Err(AppError::NotImplemented)
-}
 
 pub fn feedback_queue_payload(message: &HitlFeedbackMessage) -> AppResult<String> {
     serde_json::to_string(message).map_err(|e| AppError::Internal(e.to_string()))
@@ -48,10 +43,10 @@ async fn push_json(redis_url: &str, queue: &str, payload: String) -> AppResult<(
         .map_err(|_| unavailable("timed out".to_owned()))?
 }
 
-pub async fn enqueue_floor_ingest(
+pub async fn enqueue_building_ingest(
     redis_url: &str,
     queue: &str,
-    job: &FloorIngestJob,
+    job: &BuildingIngestJob,
 ) -> AppResult<()> {
     let payload = serde_json::to_string(job).map_err(|e| AppError::Internal(e.to_string()))?;
     push_json(redis_url, queue, payload).await
