@@ -8,7 +8,8 @@ use tokio::{fs, io::AsyncWriteExt};
 use uuid::Uuid;
 
 use crate::{
-    constants::{ALLOWED_UPLOAD_EXTENSIONS, MAX_PATH_SEGMENT_LEN, MAX_UPLOAD_BYTES},
+    constants::{MAX_PATH_SEGMENT_LEN, MAX_UPLOAD_BYTES},
+    domain::source_format::{SourceFormat, ALLOWED_LABEL},
     error::{AppError, AppResult},
 };
 
@@ -79,15 +80,10 @@ pub fn validate_relative_path(relative_path: &str) -> AppResult<Vec<&str>> {
 
 fn validate_upload_filename(filename: &str) -> AppResult<&str> {
     validate_segment(filename)?;
-    let extension = Path::new(filename)
-        .extension()
-        .and_then(|e| e.to_str())
-        .map(str::to_ascii_lowercase);
-    match extension {
-        Some(ext) if ALLOWED_UPLOAD_EXTENSIONS.contains(&ext.as_str()) => Ok(filename),
-        _ => Err(AppError::UnsupportedMediaType(format!(
-            "expected one of: {}",
-            ALLOWED_UPLOAD_EXTENSIONS.join(", ")
+    match SourceFormat::from_filename(filename) {
+        Some(_) => Ok(filename),
+        None => Err(AppError::UnprocessableSource(format!(
+            "'{filename}' is not an approved source format: only {ALLOWED_LABEL} files are accepted"
         ))),
     }
 }

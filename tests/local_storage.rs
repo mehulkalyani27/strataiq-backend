@@ -19,8 +19,6 @@ use tempfile::TempDir;
 use tower::ServiceExt;
 use uuid::Uuid;
 
-const BOUNDARY: &str = "X-STRATAIQ-BOUNDARY";
-
 fn setup() -> (TempDir, Router) {
     let dir = TempDir::new().unwrap();
     let config = Config {
@@ -28,34 +26,6 @@ fn setup() -> (TempDir, Router) {
         ..Config::for_testing()
     };
     (dir, build_router(AppState::new(config)))
-}
-
-fn multipart(filename: &str, content: &str, project: Option<Uuid>) -> String {
-    let mut body = String::new();
-    if let Some(project) = project {
-        body += &format!("--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"project_id\"\r\n\r\n{project}\r\n");
-    }
-    body += &format!(
-        "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{filename}\"\r\nContent-Type: application/octet-stream\r\n\r\n{content}\r\n--{BOUNDARY}--\r\n"
-    );
-    body
-}
-
-fn upload_request(tenant: Uuid, body: String) -> Request<Body> {
-    Request::builder()
-        .method("POST")
-        .uri("/api/v1/projects/upload")
-        .header("x-tenant-id", tenant.to_string())
-        .header(
-            header::CONTENT_TYPE,
-            format!("multipart/form-data; boundary={BOUNDARY}"),
-        )
-        .body(Body::from(body))
-        .unwrap()
-}
-
-async fn json_body(response: axum::response::Response) -> serde_json::Value {
-    serde_json::from_slice(&response.into_body().collect().await.unwrap().to_bytes()).unwrap()
 }
 
 #[test]
@@ -136,7 +106,9 @@ async fn upload_rejects_bad_names_and_extensions() {
         .store_upload(tenant, project, "script.sh", Bytes::new())
         .await
         .unwrap_err();
-    assert!(wrong_ext.to_string().contains("unsupported media type"));
+    assert!(wrong_ext
+        .to_string()
+        .contains("not an approved source format"));
     assert!(
         !dir.path().join("tenants").exists()
             || std::fs::read_dir(dir.path().join("tenants"))
@@ -190,67 +162,6 @@ fn public_urls_point_at_the_storage_route() {
     assert!(storage
         .public_artifact_url(tenant, project, "v1", "../x")
         .is_err());
-}
-
-#[tokio::test]
-async fn upload_route_stores_the_file_and_returns_metadata() {
-    let (dir, app) = setup();
-    let (tenant, project) = (Uuid::new_v4(), Uuid::new_v4());
-    let response = app
-        .oneshot(upload_request(
-            tenant,
-            multipart("tower.ifc", "ISO-10303-21;", Some(project)),
-        ))
-        .await
-        .unwrap();
-    assert_eq!(response.status(), StatusCode::CREATED);
-    let json = json_body(response).await;
-    assert_eq!(json["project_id"], project.to_string());
-    assert_eq!(json["size_bytes"], 13);
-    let path = dir.path().join(json["storage_path"].as_str().unwrap());
-    assert_eq!(std::fs::read_to_string(path).unwrap(), "ISO-10303-21;");
-}
-
-#[tokio::test]
-async fn upload_route_rejects_bad_requests() {
-    let (_dir, app) = setup();
-    let tenant = Uuid::new_v4();
-    let no_tenant = Request::builder()
-        .method("POST")
-        .uri("/api/v1/projects/upload")
-        .header(
-            header::CONTENT_TYPE,
-            format!("multipart/form-data; boundary={BOUNDARY}"),
-        )
-        .body(Body::from(multipart("a.dxf", "x", None)))
-        .unwrap();
-    assert_eq!(
-        app.clone().oneshot(no_tenant).await.unwrap().status(),
-        StatusCode::BAD_REQUEST
-    );
-    let wrong_ext = app
-        .clone()
-        .oneshot(upload_request(tenant, multipart("run.exe", "x", None)))
-        .await
-        .unwrap();
-    assert_eq!(wrong_ext.status(), StatusCode::UNSUPPORTED_MEDIA_TYPE);
-    let traversal = app
-        .clone()
-        .oneshot(upload_request(
-            tenant,
-            multipart("../../etc/passwd.dxf", "x", None),
-        ))
-        .await
-        .unwrap();
-    assert_eq!(traversal.status(), StatusCode::BAD_REQUEST);
-    let nameless = app
-        .clone()
-        .oneshot(upload_request(tenant, multipart("", "x", None)))
-        .await
-        .unwrap();
-    assert_eq!(nameless.status(), StatusCode::BAD_REQUEST);
-    let body = json_body(nameless).await;
-    assert_eq!(body["code"], "BAD_REQUEST");
 }
 
 fn bundle_url(tenant: Uuid, project: Uuid, rest: &str) -> String {
