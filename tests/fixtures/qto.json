@@ -1,0 +1,1554 @@
+{
+  "schema_version": "1",
+  "rule_table": {
+    "id": "qto-in-v1",
+    "version": "1.0.0",
+    "sha256": "5e3fba6b2355d16781ad0e95ed2d28ea6e91ff45bd800441962496bbbe6ec29f"
+  },
+  "strict": false,
+  "elements": [
+    {
+      "element_id": "wall_01",
+      "global_id": "0jxLkL2v90UAiXANtf$aOS",
+      "kind": "wall",
+      "storey_id": "storey_01",
+      "classification": "exterior_load_bearing",
+      "classification_rule_id": "W-EXT",
+      "classification_basis": "EXPLICIT_IFC",
+      "thickness_m": 0.2,
+      "gross_area_sqm": 24.0,
+      "deducted_area_sqm": 0.0,
+      "net_area_sqm": 24.0,
+      "volume_m3": 4.8,
+      "slope_deg": null,
+      "true_area_sqm": null,
+      "layers": [
+        {
+          "name": "plaster_external",
+          "thickness_m": 0.02,
+          "basis": "RULE"
+        },
+        {
+          "name": "brick_masonry",
+          "thickness_m": 0.168,
+          "basis": "MEASURED"
+        },
+        {
+          "name": "plaster_internal",
+          "thickness_m": 0.012,
+          "basis": "RULE"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "brick_units",
+          "description": "Modular bricks",
+          "quantity": 2016.0,
+          "unit": "nos",
+          "formula_id": "F-MASONRY-UNITS",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 254.2773,
+          "unit": "kg",
+          "formula_id": "F-MORTAR",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 1.0595,
+          "unit": "m3",
+          "formula_id": "F-MORTAR",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "plaster_area",
+          "description": "Cement plaster finish",
+          "quantity": 24.0,
+          "unit": "m2",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 175.5648,
+          "unit": "kg",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 0.4877,
+          "unit": "m3",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "plaster_area",
+          "description": "Cement plaster finish",
+          "quantity": 24.0,
+          "unit": "m2",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 105.3389,
+          "unit": "kg",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 0.2926,
+          "unit": "m3",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        }
+      ],
+      "checks": []
+    },
+    {
+      "element_id": "wall_02",
+      "global_id": "2gv6pumgTF_w5cUmJ1ld5C",
+      "kind": "wall",
+      "storey_id": "storey_01",
+      "classification": "exterior_load_bearing",
+      "classification_rule_id": "W-EXT",
+      "classification_basis": "EXPLICIT_IFC",
+      "thickness_m": 0.2,
+      "gross_area_sqm": 30.0,
+      "deducted_area_sqm": 0.0,
+      "net_area_sqm": 30.0,
+      "volume_m3": 6.0,
+      "slope_deg": null,
+      "true_area_sqm": null,
+      "layers": [
+        {
+          "name": "plaster_external",
+          "thickness_m": 0.02,
+          "basis": "RULE"
+        },
+        {
+          "name": "brick_masonry",
+          "thickness_m": 0.168,
+          "basis": "MEASURED"
+        },
+        {
+          "name": "plaster_internal",
+          "thickness_m": 0.012,
+          "basis": "RULE"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "brick_units",
+          "description": "Modular bricks",
+          "quantity": 2520.0,
+          "unit": "nos",
+          "formula_id": "F-MASONRY-UNITS",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 317.8466,
+          "unit": "kg",
+          "formula_id": "F-MORTAR",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 1.3244,
+          "unit": "m3",
+          "formula_id": "F-MORTAR",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "plaster_area",
+          "description": "Cement plaster finish",
+          "quantity": 30.0,
+          "unit": "m2",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 219.456,
+          "unit": "kg",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 0.6096,
+          "unit": "m3",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "plaster_area",
+          "description": "Cement plaster finish",
+          "quantity": 30.0,
+          "unit": "m2",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 131.6736,
+          "unit": "kg",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 0.3658,
+          "unit": "m3",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        }
+      ],
+      "checks": []
+    },
+    {
+      "element_id": "wall_03",
+      "global_id": "38tPx7WSnA3B33eAzXYl9j",
+      "kind": "wall",
+      "storey_id": "storey_01",
+      "classification": "exterior_load_bearing",
+      "classification_rule_id": "W-EXT",
+      "classification_basis": "EXPLICIT_IFC",
+      "thickness_m": 0.2,
+      "gross_area_sqm": 24.0,
+      "deducted_area_sqm": 0.0,
+      "net_area_sqm": 24.0,
+      "volume_m3": 4.8,
+      "slope_deg": null,
+      "true_area_sqm": null,
+      "layers": [
+        {
+          "name": "plaster_external",
+          "thickness_m": 0.02,
+          "basis": "RULE"
+        },
+        {
+          "name": "brick_masonry",
+          "thickness_m": 0.168,
+          "basis": "MEASURED"
+        },
+        {
+          "name": "plaster_internal",
+          "thickness_m": 0.012,
+          "basis": "RULE"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "brick_units",
+          "description": "Modular bricks",
+          "quantity": 2016.0,
+          "unit": "nos",
+          "formula_id": "F-MASONRY-UNITS",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 254.2773,
+          "unit": "kg",
+          "formula_id": "F-MORTAR",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 1.0595,
+          "unit": "m3",
+          "formula_id": "F-MORTAR",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "plaster_area",
+          "description": "Cement plaster finish",
+          "quantity": 24.0,
+          "unit": "m2",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 175.5648,
+          "unit": "kg",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 0.4877,
+          "unit": "m3",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "plaster_area",
+          "description": "Cement plaster finish",
+          "quantity": 24.0,
+          "unit": "m2",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 105.3389,
+          "unit": "kg",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 0.2926,
+          "unit": "m3",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        }
+      ],
+      "checks": []
+    },
+    {
+      "element_id": "wall_04",
+      "global_id": "3SbQ8Li69E5vl3k2GpKy9u",
+      "kind": "wall",
+      "storey_id": "storey_01",
+      "classification": "exterior_load_bearing",
+      "classification_rule_id": "W-EXT",
+      "classification_basis": "EXPLICIT_IFC",
+      "thickness_m": 0.2,
+      "gross_area_sqm": 30.0,
+      "deducted_area_sqm": 3.3525,
+      "net_area_sqm": 26.6475,
+      "volume_m3": 5.3295,
+      "slope_deg": null,
+      "true_area_sqm": null,
+      "layers": [
+        {
+          "name": "plaster_external",
+          "thickness_m": 0.02,
+          "basis": "RULE"
+        },
+        {
+          "name": "brick_masonry",
+          "thickness_m": 0.168,
+          "basis": "MEASURED"
+        },
+        {
+          "name": "plaster_internal",
+          "thickness_m": 0.012,
+          "basis": "RULE"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "brick_units",
+          "description": "Modular bricks",
+          "quantity": 2238.39,
+          "unit": "nos",
+          "formula_id": "F-MASONRY-UNITS",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 282.3272,
+          "unit": "kg",
+          "formula_id": "F-MORTAR",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 1.1764,
+          "unit": "m3",
+          "formula_id": "F-MORTAR",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "plaster_area",
+          "description": "Cement plaster finish",
+          "quantity": 26.6475,
+          "unit": "m2",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 194.9318,
+          "unit": "kg",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 0.5415,
+          "unit": "m3",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "plaster_area",
+          "description": "Cement plaster finish",
+          "quantity": 26.6475,
+          "unit": "m2",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 116.9591,
+          "unit": "kg",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 0.3249,
+          "unit": "m3",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        }
+      ],
+      "checks": []
+    },
+    {
+      "element_id": "wall_05",
+      "global_id": "3sbkglvH12FwPRdfXuW_SO",
+      "kind": "wall",
+      "storey_id": "storey_01",
+      "classification": "interior_partition",
+      "classification_rule_id": "W-INT",
+      "classification_basis": "MEASURED",
+      "thickness_m": 0.2,
+      "gross_area_sqm": 24.0,
+      "deducted_area_sqm": 1.9125,
+      "net_area_sqm": 22.0875,
+      "volume_m3": 4.4175,
+      "slope_deg": null,
+      "true_area_sqm": null,
+      "layers": [
+        {
+          "name": "plaster_internal",
+          "thickness_m": 0.012,
+          "basis": "RULE"
+        },
+        {
+          "name": "brick_masonry",
+          "thickness_m": 0.176,
+          "basis": "MEASURED"
+        },
+        {
+          "name": "plaster_internal",
+          "thickness_m": 0.012,
+          "basis": "RULE"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "brick_units",
+          "description": "Modular bricks",
+          "quantity": 1943.7,
+          "unit": "nos",
+          "formula_id": "F-MASONRY-UNITS",
+          "rule_id": "WC-INT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 245.1581,
+          "unit": "kg",
+          "formula_id": "F-MORTAR",
+          "rule_id": "WC-INT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 1.0215,
+          "unit": "m3",
+          "formula_id": "F-MORTAR",
+          "rule_id": "WC-INT"
+        },
+        {
+          "item_id": "plaster_area",
+          "description": "Cement plaster finish",
+          "quantity": 22.0875,
+          "unit": "m2",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-INT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 96.9447,
+          "unit": "kg",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-INT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 0.2693,
+          "unit": "m3",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-INT"
+        },
+        {
+          "item_id": "plaster_area",
+          "description": "Cement plaster finish",
+          "quantity": 22.0875,
+          "unit": "m2",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-INT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 96.9447,
+          "unit": "kg",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-INT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 0.2693,
+          "unit": "m3",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-INT"
+        }
+      ],
+      "checks": []
+    },
+    {
+      "element_id": "wall_06",
+      "global_id": "0KfAM0fiDEzPo8RsrimhhP",
+      "kind": "wall",
+      "storey_id": "storey_02",
+      "classification": "exterior_load_bearing",
+      "classification_rule_id": "W-EXT",
+      "classification_basis": "EXPLICIT_IFC",
+      "thickness_m": 0.2,
+      "gross_area_sqm": 30.0,
+      "deducted_area_sqm": 3.3525,
+      "net_area_sqm": 26.6475,
+      "volume_m3": 5.3295,
+      "slope_deg": null,
+      "true_area_sqm": null,
+      "layers": [
+        {
+          "name": "plaster_external",
+          "thickness_m": 0.02,
+          "basis": "RULE"
+        },
+        {
+          "name": "brick_masonry",
+          "thickness_m": 0.168,
+          "basis": "MEASURED"
+        },
+        {
+          "name": "plaster_internal",
+          "thickness_m": 0.012,
+          "basis": "RULE"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "brick_units",
+          "description": "Modular bricks",
+          "quantity": 2238.39,
+          "unit": "nos",
+          "formula_id": "F-MASONRY-UNITS",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 282.3272,
+          "unit": "kg",
+          "formula_id": "F-MORTAR",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 1.1764,
+          "unit": "m3",
+          "formula_id": "F-MORTAR",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "plaster_area",
+          "description": "Cement plaster finish",
+          "quantity": 26.6475,
+          "unit": "m2",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 194.9318,
+          "unit": "kg",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 0.5415,
+          "unit": "m3",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "plaster_area",
+          "description": "Cement plaster finish",
+          "quantity": 26.6475,
+          "unit": "m2",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 116.9591,
+          "unit": "kg",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 0.3249,
+          "unit": "m3",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        }
+      ],
+      "checks": []
+    },
+    {
+      "element_id": "wall_07",
+      "global_id": "1Y1takfdDBc8BiPkUyhgbF",
+      "kind": "wall",
+      "storey_id": "storey_02",
+      "classification": "interior_partition",
+      "classification_rule_id": "W-INT",
+      "classification_basis": "MEASURED",
+      "thickness_m": 0.2,
+      "gross_area_sqm": 24.0,
+      "deducted_area_sqm": 1.9125,
+      "net_area_sqm": 22.0875,
+      "volume_m3": 4.4175,
+      "slope_deg": null,
+      "true_area_sqm": null,
+      "layers": [
+        {
+          "name": "plaster_internal",
+          "thickness_m": 0.012,
+          "basis": "RULE"
+        },
+        {
+          "name": "brick_masonry",
+          "thickness_m": 0.176,
+          "basis": "MEASURED"
+        },
+        {
+          "name": "plaster_internal",
+          "thickness_m": 0.012,
+          "basis": "RULE"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "brick_units",
+          "description": "Modular bricks",
+          "quantity": 1943.7,
+          "unit": "nos",
+          "formula_id": "F-MASONRY-UNITS",
+          "rule_id": "WC-INT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 245.1581,
+          "unit": "kg",
+          "formula_id": "F-MORTAR",
+          "rule_id": "WC-INT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 1.0215,
+          "unit": "m3",
+          "formula_id": "F-MORTAR",
+          "rule_id": "WC-INT"
+        },
+        {
+          "item_id": "plaster_area",
+          "description": "Cement plaster finish",
+          "quantity": 22.0875,
+          "unit": "m2",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-INT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 96.9447,
+          "unit": "kg",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-INT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 0.2693,
+          "unit": "m3",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-INT"
+        },
+        {
+          "item_id": "plaster_area",
+          "description": "Cement plaster finish",
+          "quantity": 22.0875,
+          "unit": "m2",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-INT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 96.9447,
+          "unit": "kg",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-INT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 0.2693,
+          "unit": "m3",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-INT"
+        }
+      ],
+      "checks": []
+    },
+    {
+      "element_id": "wall_08",
+      "global_id": "1uwCpYl7r8L9OfV$W9h7sT",
+      "kind": "wall",
+      "storey_id": "storey_02",
+      "classification": "exterior_load_bearing",
+      "classification_rule_id": "W-EXT",
+      "classification_basis": "EXPLICIT_IFC",
+      "thickness_m": 0.2,
+      "gross_area_sqm": 30.0,
+      "deducted_area_sqm": 0.0,
+      "net_area_sqm": 30.0,
+      "volume_m3": 6.0,
+      "slope_deg": null,
+      "true_area_sqm": null,
+      "layers": [
+        {
+          "name": "plaster_external",
+          "thickness_m": 0.02,
+          "basis": "RULE"
+        },
+        {
+          "name": "brick_masonry",
+          "thickness_m": 0.168,
+          "basis": "MEASURED"
+        },
+        {
+          "name": "plaster_internal",
+          "thickness_m": 0.012,
+          "basis": "RULE"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "brick_units",
+          "description": "Modular bricks",
+          "quantity": 2520.0,
+          "unit": "nos",
+          "formula_id": "F-MASONRY-UNITS",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 317.8466,
+          "unit": "kg",
+          "formula_id": "F-MORTAR",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 1.3244,
+          "unit": "m3",
+          "formula_id": "F-MORTAR",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "plaster_area",
+          "description": "Cement plaster finish",
+          "quantity": 30.0,
+          "unit": "m2",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 219.456,
+          "unit": "kg",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 0.6096,
+          "unit": "m3",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "plaster_area",
+          "description": "Cement plaster finish",
+          "quantity": 30.0,
+          "unit": "m2",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 131.6736,
+          "unit": "kg",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 0.3658,
+          "unit": "m3",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        }
+      ],
+      "checks": []
+    },
+    {
+      "element_id": "wall_09",
+      "global_id": "2C76HinxfFrQiChEMpxXQq",
+      "kind": "wall",
+      "storey_id": "storey_02",
+      "classification": "exterior_load_bearing",
+      "classification_rule_id": "W-EXT",
+      "classification_basis": "EXPLICIT_IFC",
+      "thickness_m": 0.2,
+      "gross_area_sqm": 24.0,
+      "deducted_area_sqm": 0.0,
+      "net_area_sqm": 24.0,
+      "volume_m3": 4.8,
+      "slope_deg": null,
+      "true_area_sqm": null,
+      "layers": [
+        {
+          "name": "plaster_external",
+          "thickness_m": 0.02,
+          "basis": "RULE"
+        },
+        {
+          "name": "brick_masonry",
+          "thickness_m": 0.168,
+          "basis": "MEASURED"
+        },
+        {
+          "name": "plaster_internal",
+          "thickness_m": 0.012,
+          "basis": "RULE"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "brick_units",
+          "description": "Modular bricks",
+          "quantity": 2016.0,
+          "unit": "nos",
+          "formula_id": "F-MASONRY-UNITS",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 254.2773,
+          "unit": "kg",
+          "formula_id": "F-MORTAR",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 1.0595,
+          "unit": "m3",
+          "formula_id": "F-MORTAR",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "plaster_area",
+          "description": "Cement plaster finish",
+          "quantity": 24.0,
+          "unit": "m2",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 175.5648,
+          "unit": "kg",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 0.4877,
+          "unit": "m3",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "plaster_area",
+          "description": "Cement plaster finish",
+          "quantity": 24.0,
+          "unit": "m2",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 105.3389,
+          "unit": "kg",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 0.2926,
+          "unit": "m3",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        }
+      ],
+      "checks": []
+    },
+    {
+      "element_id": "wall_10",
+      "global_id": "30bLYVA9X4yf6F0dhXpo1O",
+      "kind": "wall",
+      "storey_id": "storey_02",
+      "classification": "exterior_load_bearing",
+      "classification_rule_id": "W-EXT",
+      "classification_basis": "EXPLICIT_IFC",
+      "thickness_m": 0.2,
+      "gross_area_sqm": 24.0,
+      "deducted_area_sqm": 0.0,
+      "net_area_sqm": 24.0,
+      "volume_m3": 4.8,
+      "slope_deg": null,
+      "true_area_sqm": null,
+      "layers": [
+        {
+          "name": "plaster_external",
+          "thickness_m": 0.02,
+          "basis": "RULE"
+        },
+        {
+          "name": "brick_masonry",
+          "thickness_m": 0.168,
+          "basis": "MEASURED"
+        },
+        {
+          "name": "plaster_internal",
+          "thickness_m": 0.012,
+          "basis": "RULE"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "brick_units",
+          "description": "Modular bricks",
+          "quantity": 2016.0,
+          "unit": "nos",
+          "formula_id": "F-MASONRY-UNITS",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 254.2773,
+          "unit": "kg",
+          "formula_id": "F-MORTAR",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 1.0595,
+          "unit": "m3",
+          "formula_id": "F-MORTAR",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "plaster_area",
+          "description": "Cement plaster finish",
+          "quantity": 24.0,
+          "unit": "m2",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 175.5648,
+          "unit": "kg",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 0.4877,
+          "unit": "m3",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "plaster_area",
+          "description": "Cement plaster finish",
+          "quantity": 24.0,
+          "unit": "m2",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 105.3389,
+          "unit": "kg",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 0.2926,
+          "unit": "m3",
+          "formula_id": "F-PLASTER",
+          "rule_id": "WC-EXT"
+        }
+      ],
+      "checks": []
+    },
+    {
+      "element_id": "slab_01",
+      "global_id": "116d3iM7n3CQ4UYfcTFi3L",
+      "kind": "slab",
+      "storey_id": "storey_01",
+      "classification": "grade_slab",
+      "classification_rule_id": "S-GRD",
+      "classification_basis": "MEASURED",
+      "thickness_m": 0.2,
+      "gross_area_sqm": 80.0,
+      "deducted_area_sqm": 0.0,
+      "net_area_sqm": 80.0,
+      "volume_m3": 16.0,
+      "slope_deg": null,
+      "true_area_sqm": null,
+      "layers": [
+        {
+          "name": "rcc_M20",
+          "thickness_m": 0.2,
+          "basis": "MEASURED"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "concrete_M20",
+          "description": "Concrete M20",
+          "quantity": 16.0,
+          "unit": "m3",
+          "formula_id": "F-CONCRETE-MIX",
+          "rule_id": "SC-GRD"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 6451.2,
+          "unit": "kg",
+          "formula_id": "F-CONCRETE-MIX",
+          "rule_id": "SC-GRD"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 6.72,
+          "unit": "m3",
+          "formula_id": "F-CONCRETE-MIX",
+          "rule_id": "SC-GRD"
+        },
+        {
+          "item_id": "coarse_aggregate",
+          "description": "Coarse aggregate",
+          "quantity": 13.44,
+          "unit": "m3",
+          "formula_id": "F-CONCRETE-MIX",
+          "rule_id": "SC-GRD"
+        },
+        {
+          "item_id": "rebar_steel",
+          "description": "Reinforcement steel (Fe 500 class)",
+          "quantity": 960.0,
+          "unit": "kg",
+          "formula_id": "F-STEEL",
+          "rule_id": "SC-GRD"
+        },
+        {
+          "item_id": "formwork",
+          "description": "Formwork / shuttering",
+          "quantity": 87.2,
+          "unit": "m2",
+          "formula_id": "F-FORMWORK",
+          "rule_id": "SC-GRD"
+        },
+        {
+          "item_id": "pcc_bed",
+          "description": "Plain cement concrete bed",
+          "quantity": 8.0,
+          "unit": "m3",
+          "formula_id": "F-CONCRETE-MIX",
+          "rule_id": "SC-GRD"
+        },
+        {
+          "item_id": "hardcore",
+          "description": "Hardcore / sand fill",
+          "quantity": 12.0,
+          "unit": "m3",
+          "formula_id": "F-CONCRETE-MIX",
+          "rule_id": "SC-GRD"
+        },
+        {
+          "item_id": "dpc_sheet",
+          "description": "Damp-proof membrane",
+          "quantity": 80.0,
+          "unit": "m2",
+          "formula_id": "F-WET-FINISH",
+          "rule_id": "SC-GRD"
+        }
+      ],
+      "checks": [
+        {
+          "check_id": "F-SPAN-DEPTH",
+          "status": "FAIL",
+          "detail": "span 8.000 m, L/d 40 x 0.755: d_required 0.2649 m, d_provided 0.1750 m"
+        }
+      ]
+    },
+    {
+      "element_id": "slab_02",
+      "global_id": "1cuaKl0gj0M80L_8C7pPny",
+      "kind": "roof",
+      "storey_id": "storey_03",
+      "classification": "flat_rcc_terrace",
+      "classification_rule_id": "R-FLAT",
+      "classification_basis": "MEASURED",
+      "thickness_m": 0.2,
+      "gross_area_sqm": 80.0,
+      "deducted_area_sqm": 0.0,
+      "net_area_sqm": 80.0,
+      "volume_m3": 16.0,
+      "slope_deg": 0.0,
+      "true_area_sqm": 80.0,
+      "layers": [
+        {
+          "name": "rcc_M25",
+          "thickness_m": 0.2,
+          "basis": "MEASURED"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "concrete_M25",
+          "description": "Concrete M25",
+          "quantity": 16.0,
+          "unit": "m3",
+          "formula_id": "F-CONCRETE-MIX",
+          "rule_id": "RC-FLAT"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 8870.4,
+          "unit": "kg",
+          "formula_id": "F-CONCRETE-MIX",
+          "rule_id": "RC-FLAT"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 6.16,
+          "unit": "m3",
+          "formula_id": "F-CONCRETE-MIX",
+          "rule_id": "RC-FLAT"
+        },
+        {
+          "item_id": "coarse_aggregate",
+          "description": "Coarse aggregate",
+          "quantity": 12.32,
+          "unit": "m3",
+          "formula_id": "F-CONCRETE-MIX",
+          "rule_id": "RC-FLAT"
+        },
+        {
+          "item_id": "rebar_steel",
+          "description": "Reinforcement steel (Fe 500 class)",
+          "quantity": 1600.0,
+          "unit": "kg",
+          "formula_id": "F-STEEL",
+          "rule_id": "RC-FLAT"
+        },
+        {
+          "item_id": "formwork",
+          "description": "Formwork / shuttering",
+          "quantity": 87.2,
+          "unit": "m2",
+          "formula_id": "F-FORMWORK",
+          "rule_id": "RC-FLAT"
+        },
+        {
+          "item_id": "waterproof_membrane",
+          "description": "Waterproofing membrane",
+          "quantity": 90.8,
+          "unit": "m2",
+          "formula_id": "F-WET-FINISH",
+          "rule_id": "RC-FLAT"
+        },
+        {
+          "item_id": "screed",
+          "description": "Sloping cement screed",
+          "quantity": 5.1738,
+          "unit": "m3",
+          "formula_id": "F-SCREED",
+          "rule_id": "RC-FLAT"
+        }
+      ],
+      "checks": [
+        {
+          "check_id": "F-SPAN-DEPTH",
+          "status": "FAIL",
+          "detail": "span 8.000 m, L/d 40 x 0.755: d_required 0.2649 m, d_provided 0.1750 m"
+        }
+      ]
+    },
+    {
+      "element_id": "slab_03",
+      "global_id": "3g1oqWJF9DXuXOZi_doNty",
+      "kind": "slab",
+      "storey_id": "storey_02",
+      "classification": "suspended_rcc_slab",
+      "classification_rule_id": "S-SUS",
+      "classification_basis": "MEASURED",
+      "thickness_m": 0.2,
+      "gross_area_sqm": 80.0,
+      "deducted_area_sqm": 0.0,
+      "net_area_sqm": 80.0,
+      "volume_m3": 16.0,
+      "slope_deg": null,
+      "true_area_sqm": null,
+      "layers": [
+        {
+          "name": "rcc_M25",
+          "thickness_m": 0.2,
+          "basis": "MEASURED"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "concrete_M25",
+          "description": "Concrete M25",
+          "quantity": 16.0,
+          "unit": "m3",
+          "formula_id": "F-CONCRETE-MIX",
+          "rule_id": "SC-SUS"
+        },
+        {
+          "item_id": "cement_opc",
+          "description": "Ordinary Portland cement",
+          "quantity": 8870.4,
+          "unit": "kg",
+          "formula_id": "F-CONCRETE-MIX",
+          "rule_id": "SC-SUS"
+        },
+        {
+          "item_id": "sand_fine",
+          "description": "Fine aggregate (sand)",
+          "quantity": 6.16,
+          "unit": "m3",
+          "formula_id": "F-CONCRETE-MIX",
+          "rule_id": "SC-SUS"
+        },
+        {
+          "item_id": "coarse_aggregate",
+          "description": "Coarse aggregate",
+          "quantity": 12.32,
+          "unit": "m3",
+          "formula_id": "F-CONCRETE-MIX",
+          "rule_id": "SC-SUS"
+        },
+        {
+          "item_id": "rebar_steel",
+          "description": "Reinforcement steel (Fe 500 class)",
+          "quantity": 1600.0,
+          "unit": "kg",
+          "formula_id": "F-STEEL",
+          "rule_id": "SC-SUS"
+        },
+        {
+          "item_id": "formwork",
+          "description": "Formwork / shuttering",
+          "quantity": 87.2,
+          "unit": "m2",
+          "formula_id": "F-FORMWORK",
+          "rule_id": "SC-SUS"
+        }
+      ],
+      "checks": [
+        {
+          "check_id": "F-SPAN-DEPTH",
+          "status": "FAIL",
+          "detail": "span 8.000 m, L/d 40 x 0.755: d_required 0.2649 m, d_provided 0.1750 m"
+        }
+      ]
+    }
+  ],
+  "aggregated": [
+    {
+      "item_id": "brick_units",
+      "description": "Modular bricks",
+      "quantity": 21468.18,
+      "unit": "nos",
+      "formula_ids": [
+        "F-MASONRY-UNITS"
+      ],
+      "element_count": 10
+    },
+    {
+      "item_id": "cement_opc",
+      "description": "Ordinary Portland cement",
+      "quantity": 29737.2076,
+      "unit": "kg",
+      "formula_ids": [
+        "F-CONCRETE-MIX",
+        "F-MORTAR",
+        "F-PLASTER"
+      ],
+      "element_count": 13
+    },
+    {
+      "item_id": "coarse_aggregate",
+      "description": "Coarse aggregate",
+      "quantity": 38.08,
+      "unit": "m3",
+      "formula_ids": [
+        "F-CONCRETE-MIX"
+      ],
+      "element_count": 3
+    },
+    {
+      "item_id": "concrete_M20",
+      "description": "Concrete M20",
+      "quantity": 16.0,
+      "unit": "m3",
+      "formula_ids": [
+        "F-CONCRETE-MIX"
+      ],
+      "element_count": 1
+    },
+    {
+      "item_id": "concrete_M25",
+      "description": "Concrete M25",
+      "quantity": 32.0,
+      "unit": "m3",
+      "formula_ids": [
+        "F-CONCRETE-MIX"
+      ],
+      "element_count": 2
+    },
+    {
+      "item_id": "dpc_sheet",
+      "description": "Damp-proof membrane",
+      "quantity": 80.0,
+      "unit": "m2",
+      "formula_ids": [
+        "F-WET-FINISH"
+      ],
+      "element_count": 1
+    },
+    {
+      "item_id": "formwork",
+      "description": "Formwork / shuttering",
+      "quantity": 261.6,
+      "unit": "m2",
+      "formula_ids": [
+        "F-FORMWORK"
+      ],
+      "element_count": 3
+    },
+    {
+      "item_id": "hardcore",
+      "description": "Hardcore / sand fill",
+      "quantity": 12.0,
+      "unit": "m3",
+      "formula_ids": [
+        "F-CONCRETE-MIX"
+      ],
+      "element_count": 1
+    },
+    {
+      "item_id": "pcc_bed",
+      "description": "Plain cement concrete bed",
+      "quantity": 8.0,
+      "unit": "m3",
+      "formula_ids": [
+        "F-CONCRETE-MIX"
+      ],
+      "element_count": 1
+    },
+    {
+      "item_id": "plaster_area",
+      "description": "Cement plaster finish",
+      "quantity": 506.94,
+      "unit": "m2",
+      "formula_ids": [
+        "F-PLASTER"
+      ],
+      "element_count": 10
+    },
+    {
+      "item_id": "rebar_steel",
+      "description": "Reinforcement steel (Fe 500 class)",
+      "quantity": 4160.0,
+      "unit": "kg",
+      "formula_ids": [
+        "F-STEEL"
+      ],
+      "element_count": 3
+    },
+    {
+      "item_id": "sand_fine",
+      "description": "Fine aggregate (sand)",
+      "quantity": 38.2046,
+      "unit": "m3",
+      "formula_ids": [
+        "F-CONCRETE-MIX",
+        "F-MORTAR",
+        "F-PLASTER"
+      ],
+      "element_count": 13
+    },
+    {
+      "item_id": "screed",
+      "description": "Sloping cement screed",
+      "quantity": 5.1738,
+      "unit": "m3",
+      "formula_ids": [
+        "F-SCREED"
+      ],
+      "element_count": 1
+    },
+    {
+      "item_id": "waterproof_membrane",
+      "description": "Waterproofing membrane",
+      "quantity": 90.8,
+      "unit": "m2",
+      "formula_ids": [
+        "F-WET-FINISH"
+      ],
+      "element_count": 1
+    },
+    {
+      "item_id": "cement_opc_bags",
+      "description": "Cement in 50 kg bags",
+      "quantity": 594.7442,
+      "unit": "nos",
+      "formula_ids": [
+        "F-CEMENT-BAGS"
+      ],
+      "element_count": 13
+    }
+  ],
+  "class_counts": {
+    "exterior_load_bearing": 8,
+    "interior_partition": 2,
+    "drywall_stud": 0,
+    "wet_zone_wall": 0,
+    "parapet": 0,
+    "grade_slab": 1,
+    "suspended_rcc_slab": 1,
+    "wet_sunken_slab": 0,
+    "balcony_cantilever_slab": 0,
+    "flat_rcc_terrace": 1,
+    "pitched_sloped_roof": 0
+  },
+  "totals": {
+    "wall_net_area_sqm": 253.47,
+    "wall_volume_m3": 50.694,
+    "slab_net_area_sqm": 160.0,
+    "slab_volume_m3": 32.0,
+    "roof_true_area_sqm": 80.0,
+    "roof_volume_m3": 16.0
+  },
+  "assumptions": [],
+  "warnings": [
+    "span/depth check failed for slab_01: span 8.000 m, L/d 40 x 0.755: d_required 0.2649 m, d_provided 0.1750 m",
+    "span/depth check failed for slab_02: span 8.000 m, L/d 40 x 0.755: d_required 0.2649 m, d_provided 0.1750 m",
+    "span/depth check failed for slab_03: span 8.000 m, L/d 40 x 0.755: d_required 0.2649 m, d_provided 0.1750 m"
+  ]
+}

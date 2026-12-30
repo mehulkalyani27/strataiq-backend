@@ -22,6 +22,7 @@ const BOUNDARY: &str = "X-TOWER-BOUNDARY";
 const IFC: &[u8] = include_bytes!("fixtures/sample_building.ifc");
 const DXF: &[u8] = include_bytes!("fixtures/sample_plan.dxf");
 const COMPLETION: &str = include_str!("fixtures/template_completion.json");
+const QTO: &str = include_str!("fixtures/qto.json");
 
 struct Env {
     app: Router,
@@ -415,6 +416,86 @@ async fn buildings_are_isolated_between_tenants_by_row_level_security() {
     assert_eq!(
         still["tower"]["total_floors"], 1,
         "the other tenant changed nothing"
+    );
+    env.teardown().await;
+}
+
+impl Env {
+    async fn slug_of(&self, tower: &str) -> String {
+        sqlx::query_scalar("SELECT slug FROM projects WHERE id = $1::uuid")
+            .bind(tower)
+            .fetch_one(&self.superuser)
+            .await
+            .unwrap()
+    }
+
+    fn write_qto(&self, tenant: Uuid, tower: &str, template: &str, body: &str) {
+        let dir = self.storage.path().join(format!(
+            "tenants/{tenant}/projects/{tower}/bundles/tpl_{template}"
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("qto.json"), body).unwrap();
+    }
+}
+
+#[tokio::test]
+async fn qto_is_served_per_tenant_and_failures_are_loud() {
+    let Some(env) = setup().await else { return };
+    let tenant = env.tenant_a;
+    let (_, accepted) = env.upload(tenant, "Sample Building.ifc", IFC).await;
+    let tower = accepted["tower_id"].as_str().unwrap().to_owned();
+    let template = accepted["template_id"].as_str().unwrap().to_owned();
+    let slug = env.slug_of(&tower).await;
+    let uri = format!("/api/v1/projects/{slug}/qto");
+
+    let (status, body) = env.request("GET", &uri, tenant, None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "no READY bundle yet");
+    assert!(body["message"].as_str().unwrap().contains("READY"));
+
+    env.complete(&tower, &template, tenant, Some("test-secret"), COMPLETION)
+        .await;
+    let (status, body) = env.request("GET", &uri, tenant, None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "bundle without qto.json");
+    assert!(body["message"].as_str().unwrap().contains("qto.json"));
+
+    env.write_qto(tenant, &tower, &template, QTO);
+    let (status, body) = env.request("GET", &uri, tenant, None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        body,
+        serde_json::from_str::<serde_json::Value>(QTO).unwrap()
+    );
+    assert_eq!(
+        env.request("GET", &uri, env.tenant_b, None).await.0,
+        StatusCode::NOT_FOUND,
+        "another tenant cannot see this project's quantities"
+    );
+
+    let (_, manifest) = env
+        .request("GET", &format!("/api/v1/towers/{tower}"), tenant, None)
+        .await;
+    let summary = &manifest["templates"][0]["qto"];
+    assert_eq!(summary["rule_table"]["id"], "qto-in-v1");
+    assert!(summary["wall_count"].as_u64().unwrap() > 0);
+
+    let mut negative: serde_json::Value = serde_json::from_str(QTO).unwrap();
+    negative["elements"][0]["volume_m3"] = serde_json::json!(-1.0);
+    env.write_qto(tenant, &tower, &template, &negative.to_string());
+    let (status, body) = env.request("GET", &uri, tenant, None).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(body["message"].as_str().unwrap().contains("volume_m3"));
+    env.write_qto(tenant, &tower, &template, "{ truncated");
+    assert_eq!(
+        env.request("GET", &uri, tenant, None).await.0,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    let (status, manifest) = env
+        .request("GET", &format!("/api/v1/towers/{tower}"), tenant, None)
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(
+        manifest["templates"][0].get("qto").is_none(),
+        "a broken qto.json is logged and omitted, never invented"
     );
     env.teardown().await;
 }

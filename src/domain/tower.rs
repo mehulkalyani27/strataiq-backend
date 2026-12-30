@@ -4,7 +4,10 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::error::{AppError, AppResult};
+use crate::{
+    domain::qto::QtoSummary,
+    error::{AppError, AppResult},
+};
 
 pub const SLAB_THICKNESS_M: f64 = 0.3;
 pub const MAX_FLOORS: i32 = 300;
@@ -152,6 +155,8 @@ pub struct ManifestTemplate {
     pub error: Option<String>,
     pub manifest_path: Option<String>,
     pub floors: Vec<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub qto: Option<QtoSummary>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -242,6 +247,7 @@ pub fn build_building_manifest(
                 .filter(|s| s.template_id == Some(t.id))
                 .map(|s| s.floor_number)
                 .collect(),
+            qto: None,
         })
         .filter(|t| !t.floors.is_empty())
         .collect();

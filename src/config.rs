@@ -23,6 +23,7 @@ pub struct Config {
     pub local_storage_root: PathBuf,
     pub public_base_url: String,
     pub studio_jobs_queue: String,
+    pub conformance_command: Option<PathBuf>,
     pub hmac_secret: String,
     pub tenant_policy_path: String,
     pub cors_allowed_origin: HeaderValue,
@@ -62,6 +63,10 @@ impl Config {
             local_storage_root: PathBuf::from(optional("LOCAL_STORAGE_ROOT", DEFAULT_STORAGE_ROOT)),
             public_base_url: optional("PUBLIC_BASE_URL", "http://localhost:8080"),
             studio_jobs_queue: optional("STUDIO_JOBS_QUEUE", STUDIO_JOBS_QUEUE_NAME),
+            conformance_command: std::env::var("STUDIO_CONFORMANCE_CMD")
+                .ok()
+                .filter(|value| !value.trim().is_empty())
+                .map(PathBuf::from),
             hmac_secret: required("HMAC_SECRET")?,
             tenant_policy_path: optional("TENANT_POLICY_PATH", "config/tenant_policy.example.yaml"),
             cors_allowed_origin: parse(
@@ -80,6 +85,7 @@ impl Config {
             local_storage_root: std::env::temp_dir().join("strataiq-test-storage"),
             public_base_url: "http://localhost:8080".to_owned(),
             studio_jobs_queue: STUDIO_JOBS_QUEUE_NAME.to_owned(),
+            conformance_command: None,
             hmac_secret: "test-secret".to_owned(),
             tenant_policy_path: String::new(),
             cors_allowed_origin: HeaderValue::from_static("http://localhost:5173"),

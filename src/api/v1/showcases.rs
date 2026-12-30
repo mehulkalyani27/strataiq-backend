@@ -20,6 +20,7 @@ use crate::{
     },
     error::{AppError, AppResult},
     services::{
+        conformance,
         manifest::refresh_building_manifest,
         queue::enqueue_building_ingest,
         tower_repository::{self, NewBuilding},
@@ -119,6 +120,9 @@ async fn create_showcase(
         return Err(AppError::PayloadTooLarge);
     }
     let source = validate_source(&filename, &data)?;
+    if let Some(command) = &state.config.conformance_command {
+        conformance::check(command, &filename, &data).await?;
+    }
     let pool = state.pool()?;
     let (tower_id, template_id) = (Uuid::new_v4(), Uuid::new_v4());
     let stored = stored_name(template_id, &filename);

@@ -5,6 +5,8 @@ use serde::Serialize;
 pub enum AppError {
     #[error("resource not found")]
     NotFound,
+    #[error("{0}")]
+    Missing(String),
     #[error("bad request: {0}")]
     BadRequest(String),
     #[error("unauthorized")]
@@ -32,7 +34,7 @@ struct ErrorBody {
 impl AppError {
     fn status(&self) -> StatusCode {
         match self {
-            Self::NotFound => StatusCode::NOT_FOUND,
+            Self::NotFound | Self::Missing(_) => StatusCode::NOT_FOUND,
             Self::BadRequest(_) => StatusCode::BAD_REQUEST,
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
             Self::Conflict(_) => StatusCode::CONFLICT,
@@ -46,7 +48,7 @@ impl AppError {
 
     fn code(&self) -> &'static str {
         match self {
-            Self::NotFound => "NOT_FOUND",
+            Self::NotFound | Self::Missing(_) => "NOT_FOUND",
             Self::BadRequest(_) => "BAD_REQUEST",
             Self::Unauthorized => "UNAUTHORIZED",
             Self::Conflict(_) => "CONFLICT",

@@ -188,6 +188,31 @@ pub async fn load_tower(pool: &PgPool, tenant_id: Uuid, tower_id: Uuid) -> AppRe
     })
 }
 
+pub async fn latest_ready_template(
+    pool: &PgPool,
+    tenant_id: Uuid,
+    slug: &str,
+) -> AppResult<(Uuid, Uuid)> {
+    let mut tx = TenantTx::begin(pool, tenant_id).await?;
+    let project: Option<(Uuid,)> =
+        sqlx::query_as("SELECT id FROM projects WHERE slug = $1 OR id::text = $1")
+            .bind(slug)
+            .fetch_optional(&mut **tx.conn())
+            .await?;
+    let (project_id,) = project.ok_or(AppError::NotFound)?;
+    let template: Option<(Uuid,)> = sqlx::query_as(
+        "SELECT id FROM floor_templates WHERE tower_id = $1 AND status = 'READY'
+         ORDER BY created_at DESC LIMIT 1",
+    )
+    .bind(project_id)
+    .fetch_optional(&mut **tx.conn())
+    .await?;
+    tx.commit().await?;
+    let (template_id,) =
+        template.ok_or_else(|| AppError::Missing("project has no READY bundle yet".to_owned()))?;
+    Ok((project_id, template_id))
+}
+
 pub async fn complete_template(
     pool: &PgPool,
     tenant_id: Uuid,
