@@ -76,7 +76,7 @@ Gaps:
 
 - **Quantities** are measured from the shapes: volume, area, length, count and weight.
 - **Materials** come from the model. Where they are missing or meaningless, the user chooses once per type.
-- **Labour figures** come from a named source and edition, kept in an editable table. Proposed: CPWD's [Delhi Analysis of Rates](https://uttarakhandaudit.uk.gov.in/files/DAR%28Civil%29I.pdf), which CPWD calls indicative.
+- **Labour figures** come from a named source and edition, kept in an editable table. Proposed: CPWD's Delhi Analysis of Rates 2023 ([Volume I](https://cpwd.gov.in/WriteReadData/Publication/CPWD_DAR_Vol_I_14092023-Civil.pdf), [Volume II](https://cpwd.gov.in/WriteReadData/Publication/CPWD_DAR_Vol_II_14092023_Civil.pdf)), which CPWD calls indicative. It may not be copied without CPWD's written permission, so its figures stay out of this repository.
 - Every number shows the quantity and figure behind it.
 - The LLM matches model names (in any language) to rows of that table, and says when it cannot.
 - A match is saved, so the same model and settings give the same result.

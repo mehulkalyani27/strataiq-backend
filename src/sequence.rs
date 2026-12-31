@@ -12,6 +12,8 @@ const LEVEL: f64 = 0.25;
 const GROUND: f64 = 0.5;
 /// A slab thinner than this is a floor finish.
 const FINISH_THICKNESS: f64 = 0.08;
+/// The viewer's own limit.
+const MAX_ELEMENTS: usize = 100_000;
 
 #[derive(Deserialize)]
 pub struct Element {
@@ -44,6 +46,8 @@ pub struct Step {
     pub kind: Kind,
     pub storey: Option<u32>,
     pub ids: Vec<u32>,
+    /// Earlier steps this one waits for.
+    pub after: Vec<usize>,
 }
 
 #[derive(Serialize)]
@@ -53,7 +57,7 @@ pub struct Sequence {
     pub unconnected: Vec<u32>,
 }
 
-fn kind(element: &Element) -> Kind {
+pub fn kind(element: &Element) -> Kind {
     if element.facade {
         return Kind::Openings;
     }
@@ -76,7 +80,26 @@ fn kind(element: &Element) -> Kind {
     }
 }
 
-pub fn sequence(mut elements: Vec<Element>) -> Sequence {
+pub fn validate<'a>(elements: impl IntoIterator<Item = &'a Element>) -> Result<(), String> {
+    let mut ids = BTreeSet::new();
+    for element in elements {
+        if !ids.insert(element.id) {
+            return Err(format!("Element {} is listed twice.", element.id));
+        }
+        if (0..3).any(|axis| element.min[axis] > element.max[axis]) {
+            return Err(format!("Element {} has an inverted box.", element.id));
+        }
+    }
+    match ids.len() {
+        0 => Err("The model has no elements.".into()),
+        count if count > MAX_ELEMENTS => {
+            Err(format!("The model has more than {MAX_ELEMENTS} elements."))
+        }
+        _ => Ok(()),
+    }
+}
+
+pub fn sequence(mut elements: Vec<&Element>) -> Sequence {
     // The same model must give the same order, however the elements arrive.
     elements.sort_by_key(|element| element.id);
     let (frame, rest): (Vec<&Element>, Vec<&Element>) = elements
@@ -85,19 +108,39 @@ pub fn sequence(mut elements: Vec<Element>) -> Sequence {
     let mut result = grow(&frame);
 
     // Everything else follows the whole frame, so walls always precede their doors.
+    let frame_steps = result.steps.len();
     let heights = storey_heights(&elements);
     let mut groups: BTreeMap<(Kind, i64, Option<u32>), Vec<u32>> = BTreeMap::new();
     for element in rest {
         let key = (kind(element), heights[&element.storey], element.storey);
         groups.entry(key).or_default().push(element.id);
     }
-    result
-        .steps
-        .extend(
-            groups
-                .into_iter()
-                .map(|((kind, _, storey), ids)| Step { kind, storey, ids }),
-        );
+    for ((kind, height, storey), ids) in groups {
+        // Ceilings and floor finishes also wait for the floor above them.
+        let overhead = result.steps[..frame_steps]
+            .iter()
+            .filter(|step| matches!(step.kind, Kind::Beams | Kind::Slabs))
+            .map(|step| heights[&step.storey])
+            .filter(|&above| kind == Kind::Finishes && above > height)
+            .min();
+        let mut after: Vec<usize> = (0..result.steps.len())
+            .filter(|&i| {
+                let step = &result.steps[i];
+                (step.storey == storey && step.kind < kind)
+                    || (matches!(step.kind, Kind::Beams | Kind::Slabs)
+                        && Some(heights[&step.storey]) == overhead)
+            })
+            .collect();
+        if after.is_empty() {
+            after = (0..frame_steps).collect();
+        }
+        result.steps.push(Step {
+            kind,
+            storey,
+            ids,
+            after,
+        });
+    }
     result
 }
 
@@ -117,7 +160,7 @@ fn priority(part: &Element) -> (i64, u8) {
 
 /// `part` sits on `below`: their faces meet and their footprints overlap.
 /// `below` must also start lower, so parts can never end up waiting for each other.
-fn rests_on(part: &Element, below: &Element) -> bool {
+pub fn rests_on(part: &Element, below: &Element) -> bool {
     (part.min[1] - below.max[1]).abs() <= SEAT
         && below.min[1] < part.min[1]
         && [0, 2].into_iter().all(|axis| {
@@ -155,6 +198,7 @@ fn grow(parts: &[&Element]) -> Sequence {
 
     let mut built = vec![false; parts.len()];
     let mut touched = vec![false; parts.len()];
+    let mut step_of = vec![0; parts.len()];
     let mut steps: Vec<Step> = Vec::new();
     let mut unconnected = Vec::new();
     loop {
@@ -182,18 +226,31 @@ fn grow(parts: &[&Element]) -> Sequence {
         ready.remove(&entry(i));
         blocked.remove(&entry(i));
 
-        if !touched[i] && !grounded(i) {
-            unconnected.push(parts[i].id);
-        }
         built[i] = true;
         let (kind, storey, id) = (kind(parts[i]), parts[i].storey, parts[i].id);
-        match steps.last_mut() {
-            Some(step) if step.kind == kind && step.storey == storey => step.ids.push(id),
-            _ => steps.push(Step {
+        if (steps.last()).is_none_or(|step| step.kind != kind || step.storey != storey) {
+            steps.push(Step {
                 kind,
                 storey,
-                ids: vec![id],
-            }),
+                ids: Vec::new(),
+                after: Vec::new(),
+            });
+        }
+        step_of[i] = steps.len() - 1;
+        let step = &mut steps[step_of[i]];
+        step.ids.push(id);
+        let mut before = near[i].clone();
+        if !touched[i] && !grounded(i) {
+            // Nothing shows what holds this part up, so it waits for everything lower.
+            unconnected.push(id);
+            before = (0..parts.len())
+                .filter(|&j| parts[j].min[1] < parts[i].min[1])
+                .collect();
+        }
+        for j in before {
+            if built[j] && step_of[j] != step_of[i] && !step.after.contains(&step_of[j]) {
+                step.after.push(step_of[j]);
+            }
         }
         for &j in &near[i] {
             touched[j] = true;
@@ -238,7 +295,7 @@ fn neighbours(parts: &[&Element]) -> Vec<Vec<usize>> {
 }
 
 /// Each storey's typical bottom height in millimetres. The median ignores misfiled elements.
-fn storey_heights(elements: &[Element]) -> BTreeMap<Option<u32>, i64> {
+fn storey_heights(elements: &[&Element]) -> BTreeMap<Option<u32>, i64> {
     let mut bottoms: BTreeMap<Option<u32>, Vec<f64>> = BTreeMap::new();
     for element in elements {
         bottoms
@@ -258,6 +315,10 @@ fn storey_heights(elements: &[Element]) -> BTreeMap<Option<u32>, i64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn sequence(elements: Vec<Element>) -> Sequence {
+        super::sequence(elements.iter().collect())
+    }
 
     fn element(id: u32, class: &str, bottom: f64, top: f64) -> Element {
         Element {
@@ -385,5 +446,48 @@ mod tests {
         let result = sequence(vec![element(1, "IfcFlowSegment", 2.0, 2.2)]);
         assert_eq!(order(&result), [1]);
         assert!(result.unconnected.is_empty());
+    }
+
+    #[test]
+    fn says_what_each_step_waits_for() {
+        let on = |storey, id, class, bottom, top| Element {
+            storey: Some(storey),
+            ..element(id, class, bottom, top)
+        };
+        let floating = on(4, 8, "IfcMember", 5.0, 6.0);
+        let mut tower = on(3, 9, "IfcColumn", 0.0, 4.0);
+        (tower.min[0], tower.max[0]) = (50.0, 51.0);
+        let result = sequence(vec![
+            on(1, 1, "IfcWall", 0.0, 3.0),
+            on(2, 2, "IfcSlab", 3.0, 3.2),
+            on(1, 3, "IfcDoor", 0.0, 2.1),
+            on(1, 4, "IfcCovering", 2.8, 2.9),
+            floating,
+            tower,
+        ]);
+        let after = |id: u32| {
+            let step = result.steps.iter().find(|step| step.ids.contains(&id));
+            let waits = &step.unwrap().after;
+            let mut ids: Vec<u32> = (waits.iter())
+                .flat_map(|&i| result.steps[i].ids.clone())
+                .collect();
+            ids.sort();
+            ids
+        };
+        assert_eq!(after(2), [1]);
+        assert_eq!(after(3), [1]);
+        assert_eq!(after(4), [1, 2, 3]);
+        assert!(after(9).is_empty());
+        assert_eq!(after(8), [1, 2, 9]);
+    }
+
+    #[test]
+    fn rejects_bad_elements() {
+        let good = element(1, "IfcWall", 0.0, 3.0);
+        assert!(validate([&good]).is_ok());
+        assert!(validate([]).unwrap_err().contains("no elements"));
+        assert!(validate([&good, &good]).unwrap_err().contains("twice"));
+        let inverted = element(2, "IfcWall", 3.0, 0.0);
+        assert!(validate([&inverted]).unwrap_err().contains("inverted"));
     }
 }

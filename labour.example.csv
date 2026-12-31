@@ -1,0 +1,20 @@
+task,unit,worker_days,source,note
+foundation_formwork,m2,,,Sides of footings and edges of ground slabs. Include removal
+wall_formwork,m2,,,Both faces. Include removal
+column_formwork,m2,,,Include removal
+beam_formwork,m2,,,Sides and underside. Include props and removal
+slab_formwork,m2,,,Underside. Include props and removal
+stair_formwork,m2,,,Include props and removal
+reinforcement,kg,,,"Cutting, bending, placing and binding"
+concrete,m3,,,"Mixing or receiving, placing, compacting and curing"
+steelwork,kg,,,Lifting and fixing
+brickwork,m3,,,
+blockwork,m3,,,
+partition,m2,,,Stud wall boarded on both sides
+plaster,m2,,,One face
+paint,m2,,,One face
+door_frame,each,,,
+door,m2,,,Hanging the leaf
+ceiling,m2,,,
+tiling,m2,,,
+wood_flooring,m2,,,
