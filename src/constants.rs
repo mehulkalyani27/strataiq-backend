@@ -1,9 +1,0 @@
-pub const API_V1_PREFIX: &str = "/api/v1";
-pub const AI_CONFIDENCE_THRESHOLD: f64 = 0.85;
-pub const MAX_UPLOAD_BYTES: usize = 256 * 1024 * 1024;
-pub const MAX_PATH_SEGMENT_LEN: usize = 128;
-pub const REDIS_CONNECT_TIMEOUT_SECS: u64 = 2;
-pub const API_INFERENCE_TIMEOUT_SECS: u32 = 10;
-pub const LOCAL_VLLM_COLD_START_TTL_SECS: u32 = 600;
-pub const STUDIO_JOBS_QUEUE_NAME: &str = "strataiq:studio:jobs";
-pub const HITL_FEEDBACK_QUEUE_NAME: &str = "strataiq:studio:hitl-feedback";
